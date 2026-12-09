@@ -1,0 +1,32 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--header-bg);
+  backdrop-filter: blur(12px); 
+  border-bottom: 1px solid var(--color-border);
+}
+.inner {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand svg {
+  color: var(--color-accent);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
