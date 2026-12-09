@@ -1,21 +1,22 @@
 import styles from './HomePage.module.css'
+import { useTranslation } from 'react-i18next'
 
 export function HomePage() {
+    const { t } = useTranslation()
+
     return (
         <div className={styles.page}>
             <section className={styles.hero}>
-                <p className={styles.eyebrow}>Verifiable supply chain</p>
-                <h1 className={styles.title}>The history of every material, from the quarry to the wall</h1>
-                <p className={styles.lead}>
-                  Who extracted it, who made it, who checked it and where it is built in. All of it can be verified by anyone.
-                </p>
+                <p className={styles.eyebrow}>{t('home.eyebrow')}</p>
+                <h1 className={styles.title}>{t('home.title')}</h1>
+                <p className={styles.lead}>{t('home.lead')}</p>
                 <a className={styles.link} href='#tokens'>
-                    See the design tokens -
+                    {t('home.tokensLink')}
                 </a>
             </section>
 
             <section id='tokens' className={styles.card}>
-                <h2 className={styles.cardTitle}>Design tokens (temporaty block)</h2>
+                <h2 className={styles.cardTitle}>{t('home.tokensTitle')}</h2>
                 <div className={styles.swatches}>
                     {['--color-bg', '--color-surface', '--color-surface-2', '--color-border', '--color-text', '--color-accent'].map(
                       (name) => (
@@ -26,6 +27,15 @@ export function HomePage() {
                       ),
                     )}
                 </div>
+            </section>
+
+            <section className={`${styles.card} ${styles.second}`}>
+                <h2 className={styles.cardTitle}>{t('home.pluralsTitle')}</h2>
+                <ul className={styles.plurals}>
+                    {[1, 2, 5, 21].map((count) => (
+                        <li key={count}>{t('home.pieces', { count })}</li>
+                    ))}
+                </ul>
             </section>
         </div>
     )

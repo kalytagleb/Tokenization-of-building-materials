@@ -1,11 +1,14 @@
 import { Header } from '@/widgets/header'
 import { HomePage } from '@/pages/home'
+import { useTranslation } from 'react-i18next'
 
 export function App() {
+  const {t} = useTranslation()
+
   return (
     <>
       <a className='skip-link' href="#main">
-        Skip to content
+        {t('skipLink')}
       </a>
       <Header />
       <main id='main'>
