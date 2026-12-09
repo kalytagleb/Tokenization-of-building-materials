@@ -1,6 +1,18 @@
 import hardhatToolboxMochaEthersPlugin from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 import { configVariable, defineConfig } from "hardhat/config";
 
+const SEPOLIA_KEYS = [
+  "SEPOLIA_PRIVATE_KEY", 
+  "SEPOLIA_KEY_MINER", 
+  "SEPOLIA_KEY_MANUFACTURER", 
+  "SEPOLIA_KEY_CERTIFIER_A", 
+  "SEPOLIA_KEY_CERTIFIER_B", 
+  "SEPOLIA_KEY_CERTIFIER_C", 
+  "SEPOLIA_KEY_TRANSPORTER", 
+  "SEPOLIA_KEY_BUILDER", 
+  "SEPOLIA_KEY_VERIFIER", 
+]
+
 export default defineConfig({
   plugins: [hardhatToolboxMochaEthersPlugin],
   solidity: {
@@ -32,7 +44,7 @@ export default defineConfig({
       type: "http",
       chainType: "l1",
       url: configVariable("SEPOLIA_RPC_URL"),
-      accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
+      accounts: SEPOLIA_KEYS.map((name) => configVariable(name)) 
     },
   },
 });
