@@ -1,0 +1,68 @@
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router'
+import { CONTRACTS, addressUrl } from '@/shared/config'
+import { Message } from '@/shared/ui'
+import { shortHash } from '@/shared/lib'
+import { StatusBadge, getPiece } from '@/entities/piece'
+import { History } from './History'
+import { Impact } from './Impact'
+import { LockNotice } from './LockNotice'
+import styles from './PiecePage.module.css'
+
+export function PiecePage() {
+    const {t} = useTranslation()
+    const {id} = useParams()
+    const piece = getPiece(Number(id))
+
+    if (!piece) {
+        return (
+            <Message title={t('notFound.title')} text={t('notFound.piece')}>
+                <Link to="/">{t('notFound.home')}</Link>
+            </Message>
+        )
+    }
+
+    return (
+        <article className={styles.page}>
+            <Link className={styles.back} to="/">
+                <span aria-hidden="true">-</span>
+                {t('piece.back')}
+            </Link>
+
+            <header className={styles.head}>
+                <p className={styles.eyebrow}>{t('piece.eyebrow')}</p>
+                <div className={styles.titleRow}>
+                    <h1 className={styles.title}>{t('piece.title', {id: piece.id})}</h1>
+                    <StatusBadge status={piece.status}/>
+                </div>
+
+                <dl className={styles.facts}>
+                    <div>
+                        <dt>{t('piece.facts.quantity')}</dt>
+                        <dd>{t('piece.units', {count: piece.units})}</dd>
+                    </div>
+                    <div>
+                        <dt>{t('piece.facts.batch')}</dt>
+                        <dd>#{piece.batchId}</dd>
+                    </div>
+                    <div>
+                        <dt>{t('piece.facts.building')}</dt>
+                        <dd>#{piece.buildingId}</dd>
+                    </div>
+                    <div>
+                        <dt>{t('piece.facts.token')}</dt>
+                        <dd>
+                            <a href={addressUrl(CONTRACTS.token)} target='_blank' rel='noopener noreferrer'>
+                                <code>{shortHash(CONTRACTS.token)}</code> ^<span className='visually-hidden'> ({t('newTab')})</span>
+                            </a>
+                        </dd>
+                    </div>
+                </dl>
+            </header>
+
+            <LockNotice piece={piece} />
+            <Impact piece={piece} />
+            <History piece={piece} />
+        </article>
+    )
+}
