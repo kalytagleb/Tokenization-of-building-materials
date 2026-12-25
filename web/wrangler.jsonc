@@ -1,0 +1,11 @@
+{
+  // Exactly the name of the project on Cloudflare (it was shown in the build log).
+  "name": "tokenization-of-building-materials",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    // The folder that "npm run build" fills.
+    "directory": "./dist",
+    // Any address that is not a real file returns index.html: the router of our site takes over.
+    "not_found_handling": "single-page-application"
+  }
+}
