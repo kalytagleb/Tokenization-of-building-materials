@@ -1,0 +1,1 @@
+export { PieceQr } from './ui/PieceQr'

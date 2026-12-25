@@ -1,11 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Route, Routes } from 'react-router'
 import { Footer } from '@/widgets/footer'
 import { Header } from '@/widgets/header'
 import { HomePage } from '@/pages/home'
 import { NotFoundPage } from '@/pages/not-found'
-import { PiecePage } from '@/pages/piece'
 import { ScrollManager } from './providers'
+
+const PiecePage = lazy(() => import('@/pages/piece').then((module) => ({default: module.PiecePage})))
 
 export function App() {
   const { t } = useTranslation()
@@ -20,7 +22,14 @@ export function App() {
       <main id="main">
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/piece/:id" element={<PiecePage />} />
+          <Route 
+            path="/piece/:network/:token/:id" 
+            element={
+              <Suspense fallback={<p role='status'>{t('piece.loading')}</p>}>
+                <PiecePage />
+              </Suspense>
+            } 
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

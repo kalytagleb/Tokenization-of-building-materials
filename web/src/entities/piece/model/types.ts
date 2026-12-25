@@ -1,11 +1,27 @@
 export type PieceStatus = 'dispatched' | 'delivered' | 'disputed' | 'accepted' | 'installed' | 'returned'
 export type Role = 'miner' | 'manufacturer' | 'certifier' | 'verifier' | 'transporter' | 'builder' | 'admin'
-export type EventKind = 'rawMaterialRecorded' | 'batchProposed' | 'certifierApproved' | 'certifierRejected' | 'batchCertified' | 'environmentalRecorded' | 'pieceDispatched' | 'deliveryConfirmed' | 'deliveryAccepted' | 'deliveryAcceptedByTimeout' | 'deliveryDisputed' | 'disputeReturned' | 'pieceInstalled'
+export type EventKind = 
+    | 'rawMaterialRecorded' 
+    | 'batchProposed' 
+    | 'certifierApproved' 
+    | 'certifierRejected' 
+    | 'batchCertified' 
+    | 'environmentalRecorded' 
+    | 'pieceDispatched' 
+    | 'deliveryConfirmed' 
+    | 'deliveryAccepted' 
+    | 'deliveryAcceptedByTimeout' 
+    | 'deliveryDisputed' 
+    | 'disputeAccepted'
+    | 'disputeReturned'
+    | 'batchRevoked' 
+    | 'pieceInstalled'
 
 export interface PieceEvent {
     kind: EventKind
-    role: Role
+    role?: Role
     tx: string
+    timestamp?: number
     score?: number
 }
 
@@ -16,7 +32,8 @@ export interface PiecePassport {
     units: number
     status: PieceStatus
     locked: boolean
-    gwpGramsPerUnit: number
-    waterLitresPerUnit: number
+    gwpGramsPerUnit: number | null
+    waterLitresPerUnit: number | null
     events: PieceEvent[]
+    historyComplete: boolean
 }

@@ -1,1 +1,1 @@
-export { formatNumber, shortHash } from './format'
+export { formatNumber, formatDateTime, shortHash } from './format'

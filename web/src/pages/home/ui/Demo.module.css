@@ -49,3 +49,17 @@
   font-weight: 600;
   color: var(--color-accent);
 }
+.retry {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.retry:hover {
+  filter: brightness(1.1);
+}

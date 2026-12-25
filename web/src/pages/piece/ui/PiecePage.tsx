@@ -3,24 +3,56 @@ import { Link, useParams } from 'react-router'
 import { CONTRACTS, addressUrl } from '@/shared/config'
 import { Message } from '@/shared/ui'
 import { shortHash } from '@/shared/lib'
-import { StatusBadge, getPiece } from '@/entities/piece'
+import { StatusBadge, isKnownDeployment, parsePieceId, usePiece } from '@/entities/piece'
 import { History } from './History'
 import { Impact } from './Impact'
 import { LockNotice } from './LockNotice'
 import styles from './PiecePage.module.css'
+import { PieceQr } from '@/features/piece-qr'
 
 export function PiecePage() {
     const {t} = useTranslation()
-    const {id} = useParams()
-    const piece = getPiece(Number(id))
+    const {network, token, id} = useParams()
+    const known = isKnownDeployment(network, token)
+    const pieceId = parsePieceId(id)
 
-    if (!piece) {
+    const query = usePiece(known ? pieceId : null)
+
+    if (!known) {
+        return (
+            <Message title={t('notFound.title')} text={t('notFound.deployment')}>
+                <Link to="/">{t('notFound.home')}</Link>
+            </Message>
+        )
+    }
+
+    if (pieceId === null || query.data === null) {
         return (
             <Message title={t('notFound.title')} text={t('notFound.piece')}>
                 <Link to="/">{t('notFound.home')}</Link>
             </Message>
         )
     }
+
+    if (query.isPending) {
+        return (
+            <p className={styles.status} role='status'>
+                {t('piece.loading')}
+            </p>
+        )
+    }
+
+    if (query.isError) {
+        return (
+            <Message title={t('piece.error.title')} text={t('piece.error.text')}>
+                <button className={styles.retry} type='button' onClick={() => void query.refetch()}>
+                    {t('piece.error.retry')}
+                </button>
+            </Message>
+        )
+    }
+
+    const piece = query.data
 
     return (
         <article className={styles.page}>
@@ -63,6 +95,7 @@ export function PiecePage() {
             <LockNotice piece={piece} />
             <Impact piece={piece} />
             <History piece={piece} />
+            <PieceQr piece={piece} />
         </article>
     )
 }

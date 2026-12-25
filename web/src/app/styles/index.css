@@ -85,3 +85,19 @@ a {
     transition: none !important;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible;
+  }
+  [data-print-area] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border: 1px solid #000;
+  }
+}

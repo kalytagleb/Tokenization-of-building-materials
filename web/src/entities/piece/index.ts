@@ -1,4 +1,7 @@
 export type { PiecePassport, PieceEvent, PieceStatus, EventKind, Role } from './model/types'
 export { impactOf } from './model/impact'
-export { getPiece, listPieces } from './api/demoPieces'
+export { piecePath, isKnownDeployment, parsePieceId } from './model/path'
+export { usePiece } from './api/usePiece'
 export { StatusBadge } from './ui/StatusBadge'
+export { useOverview } from './api/useOverview'
+export type { Overview, PieceSummary } from './api/fetchOverview'

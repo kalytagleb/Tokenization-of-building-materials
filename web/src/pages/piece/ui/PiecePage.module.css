@@ -54,3 +54,23 @@
 .facts code {
   font-size: var(--text-md);
 }
+
+.status {
+  margin: 0;
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+.retry {
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.retry:hover {
+  filter: brightness(1.1);
+}

@@ -1,0 +1,69 @@
+.block {
+  margin-top: var(--space-8);
+}
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-2xl);
+}
+.lead,
+.note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+  max-width: 42rem;
+}
+.note {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-4);
+  background: #fff;
+  color: #000;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.code {
+  width: 11rem;
+  height: 11rem;
+  flex: none;
+}
+.caption {
+  min-width: 0;
+}
+.caption p {
+  margin: 0 0 var(--space-1);
+}
+.captionTitle {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+.url {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere; 
+  max-width: 20rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.button {
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--color-accent);
+}

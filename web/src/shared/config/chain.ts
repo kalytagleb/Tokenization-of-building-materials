@@ -1,5 +1,6 @@
 export const CHAIN = {
     id: 11155111,
+    slug: 'sepolia',
     name: 'Sepolia',
     explorer: 'https://sepolia.etherscan.io',
 } as const
@@ -12,6 +13,18 @@ export const CONTRACTS = {
     environment: '0xDd805f95Aa4719429d1f2d18471C29Daa7736d73',
     orchestrator: '0xB8759AFD2D7b39226E53286A672cc7c01dDe7666',
 } as const
+
+export interface Deployment {
+    contracts: { [K in keyof typeof CONTRACTS]: `0x${string}` }
+    fromBlock: bigint
+}
+
+export const DEPLOYMENT: Deployment = {
+    contracts: CONTRACTS,
+    fromBlock: 12295935n,
+}
+
+export const DEFAULT_RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com'
 
 export function addressUrl(address: string): string {
     return `${CHAIN.explorer}/address/${address}`

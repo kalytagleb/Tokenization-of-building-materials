@@ -37,7 +37,9 @@ export const en = {
     buildings_other: 'buildings',
     indicators_one: 'environmental indicator',
     indicators_other: 'environmental indicators',
-    note: 'Numbers from a real test run on the Sepolia test network. Live data will replace them in a later step.',
+    note: 'Read live from the Sepolia test network.',
+    incomplete: 'The newest events could not be loaded, so the numbers of pieces may be too low. Reload the page to try again.',
+    error: 'The numbers could not be loaded.',
   },
   how: {
     eyebrow: 'How it works',
@@ -99,7 +101,7 @@ export const en = {
     note: 'A prototype on the Sepolia test network. The data shown is for demonstration only.',
     thesis: "Bachelor's thesis project",
   },
-    roles: {
+  roles: {
     miner: 'Miner',
     manufacturer: 'Manufacturer',
     certifier: 'Certifier',
@@ -128,6 +130,14 @@ export const en = {
       building: 'Building',
       token: 'Token contract',
     },
+    qr: {
+      title: 'QR code of this piece',
+      lead: 'Print it on a label or a sticker. Whoever scans it opens this page and sees the record straight from the blockchain.',
+      alt: 'QR code that opens the passport of piece {{id}}',
+      download: 'Download as an image (SVG)',
+      print: 'Print the label',
+      note: 'The code only leads to this page. It cannot prove that the label is stuck on the right physical piece: that is checked by the people on site.',
+    },
     lock: {
       installedTitle: 'Locked in building #{{building}}',
       installedText:
@@ -148,13 +158,21 @@ export const en = {
       water: 'Water use',
       waterValue: '{{value}} l',
       waterFormula: '{{units}} × {{perUnit}} l per unit = {{total}} l',
+      none: 'Not recorded for this batch.',
       counted: 'Counts towards the passport of building #{{building}}.',
       notCounted: 'Does not count towards any building: the piece was not installed.',
+    },
+    loading: 'Reading the blockchain…',
+    error: {
+      title: 'Could not load the passport',
+      text: 'The blockchain node did not answer. This is a problem of the connection, not of the piece. Please try again.',
+      retry: 'Try again',
     },
     history: {
       eyebrow: 'History',
       title: 'Everything that happened, in order',
       lead: 'Every line is one transaction on the public blockchain. Open it to see who signed it and when.',
+      incomplete: 'The newest events could not be loaded, so the last lines of this history may be missing. Reload the page to try again.',
       by: 'by',
       viewTx: 'View transaction',
     },
@@ -203,9 +221,17 @@ export const en = {
         title: 'Delivery disputed',
         text: 'The builder objected to the piece within the deadline.',
       },
+      disputeAccepted: {
+        title: 'Dispute resolved: accepted',
+        text: 'The judge decided against the objection. The piece counts as accepted.',
+      },
       disputeReturned: {
         title: 'Dispute resolved: returned',
         text: 'The judge decided in favour of the builder. The piece went back to the manufacturer.',
+      },
+      batchRevoked: {
+        title: 'Batch recalled',
+        text: 'The certificate of the batch was withdrawn, for example because a defect was found.',
       },
       pieceInstalled: {
         title: 'Piece installed',
@@ -216,18 +242,27 @@ export const en = {
   demo: {
     eyebrow: 'Try it',
     title: 'Open the passport of a real piece',
-    lead: 'Three pieces from one real test run on Sepolia. They ended in three different ways.',
+    lead: 'Pieces of the real test run on Sepolia, read from the blockchain right now.',
+    loading: 'Reading the blockchain…',
+    empty: 'No pieces have been dispatched in this deployment yet.',
+    error: {
+      title: 'Could not load the pieces',
+      text: 'The blockchain node did not answer. Please try again.',
+      retry: 'Try again',
+    },
     open: 'Open passport',
     story: {
       ok: 'Accepted by the builder and installed.',
       disputed: 'Disputed by the builder, so it was returned.',
       silent: 'The builder stayed silent: accepted by the deadline rule.',
+      progress: 'Still on its way: the next step has not been confirmed yet.',
     },
   },
   notFound: {
     title: 'Page not found',
     text: 'There is nothing at this address.',
-    piece: 'There is no piece with this number in the test run.',
+    piece: 'There is no piece with this number in this deployment.',
+    deployment: 'This address belongs to another deployment of the system, which this site does not know.',
     home: 'Go to the home page',
   },
 }
