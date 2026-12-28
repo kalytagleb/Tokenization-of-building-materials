@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {OrchestratorGuard} from "../access/OrchestratorGuard.sol";
+import {WebProofVerifier} from "./WebProofVerifier.sol";
 
 contract EnvironmentalRegistry is OrchestratorGuard {
     struct Measurement {
@@ -21,6 +22,7 @@ contract EnvironmentalRegistry is OrchestratorGuard {
         uint32 indexed batchId, bytes32 indexed indicatorId,
         uint128 value, uint48 validUntil, address verifier, bytes32 evidenceHash
     );
+    event MeasurementAttested(uint32 indexed batchId, bytes32 sourceHash, uint48 issuedAt, bytes32 digest);
     event MeasurementRevoked(uint32 indexed batchId, bytes32 indexed indicatorId, address actor, bytes32 reasonHash);
 
     error EmptyName();
@@ -56,6 +58,25 @@ contract EnvironmentalRegistry is OrchestratorGuard {
         address verifier,
         bytes32 evidenceHash
     ) external onlyOrchestrator {
+        _record(batchId, indicatorIds, values, validUntil, verifier, evidenceHash);
+    }
+
+    function recordAttestedMeasurements(WebProofVerifier.EnvironmentalProof calldata proof, bytes32 digest) 
+        external
+        onlyOrchestrator
+    {
+        _record(proof.batchId, proof.indicatorIds, proof.values, proof.validUntil, address(0), proof.evidenceHash);
+        emit MeasurementAttested(proof.batchId, proof.sourceHash, proof.issuedAt, digest);
+    }
+
+    function _record(
+        uint32 batchId,
+        bytes32[] calldata indicatorIds,
+        uint128[] calldata values,
+        uint48 validUntil,
+        address verifier,
+        bytes32 evidenceHash
+    ) private {
         if (indicatorIds.length == 0) revert EmptyList();
         if (indicatorIds.length != values.length) revert ListsDoNotMatch();
         if (validUntil <= block.timestamp) revert ValidityInThePast(validUntil);

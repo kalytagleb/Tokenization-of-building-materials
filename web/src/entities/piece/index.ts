@@ -1,4 +1,4 @@
-export type { PiecePassport, PieceEvent, PieceStatus, EventKind, Role } from './model/types'
+export type { PiecePassport, PieceEvent, PieceStatus, EventKind, Role, Attestation } from './model/types'
 export { impactOf } from './model/impact'
 export { piecePath, isKnownDeployment, parsePieceId } from './model/path'
 export { usePiece } from './api/usePiece'

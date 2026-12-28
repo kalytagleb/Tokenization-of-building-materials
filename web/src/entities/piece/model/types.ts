@@ -7,6 +7,7 @@ export type EventKind =
     | 'certifierRejected' 
     | 'batchCertified' 
     | 'environmentalRecorded' 
+    | 'environmentalAttested'
     | 'pieceDispatched' 
     | 'deliveryConfirmed' 
     | 'deliveryAccepted' 
@@ -23,6 +24,13 @@ export interface PieceEvent {
     tx: string
     timestamp?: number
     score?: number
+    source?: string
+}
+
+export interface Attestation {
+    tx: string
+    sourceHash: string
+    timestamp?: number
 }
 
 export interface PiecePassport {
@@ -34,6 +42,8 @@ export interface PiecePassport {
     locked: boolean
     gwpGramsPerUnit: number | null
     waterLitresPerUnit: number | null
+    valuesSource: 'verifier' | 'attested' | null
+    attestation: Attestation | null
     events: PieceEvent[]
     historyComplete: boolean
 }

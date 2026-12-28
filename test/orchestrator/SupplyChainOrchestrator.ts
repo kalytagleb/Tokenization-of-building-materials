@@ -22,7 +22,7 @@ describe("SupplyChainOrchestrator", function () {
   let certifier2: any, certifier3: any;
 
   // The five contracts of the system.
-  let registry: any, token: any, ledger: any, buildings: any, environment: any, orch: any;
+  let registry: any, token: any, ledger: any, buildings: any, environment: any, webProof: any, orch: any;
 
   // Runs before EVERY test: a fresh system, so tests never affect each other.
   beforeEach(async function () {
@@ -35,9 +35,10 @@ describe("SupplyChainOrchestrator", function () {
     ledger = await ethers.deployContract("BatchLedger", [r, 2, WINDOW]); // 2 equal votes decide
     buildings = await ethers.deployContract("BuildingRegistry", [r]);
     environment = await ethers.deployContract("EnvironmentalRegistry", [r]);
+    webProof = await ethers.deployContract("WebProofVerifier", [r, 2]);
     orch = await ethers.deployContract("SupplyChainOrchestrator", [
       r, await token.getAddress(), await ledger.getAddress(), await buildings.getAddress(),
-      await environment.getAddress(),
+      await environment.getAddress(), await webProof.getAddress(),
     ]);
 
     // The orchestrator gets its role, so the workers obey it.

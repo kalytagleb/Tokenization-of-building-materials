@@ -11,6 +11,7 @@ import {MaterialBatchToken} from "../tokens/MaterialBatchToken.sol";
 import {BatchLedger} from "../ledger/BatchLedger.sol";
 import {BuildingRegistry} from "../buildings/BuildingRegistry.sol";
 import {EnvironmentalRegistry} from "../environment/EnvironmentalRegistry.sol";
+import {WebProofVerifier} from "../environment/WebProofVerifier.sol";
 
 contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     using SafeCast for uint256;
@@ -33,13 +34,15 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     BatchLedger public immutable ledger;
     BuildingRegistry public immutable buildings;
     EnvironmentalRegistry public immutable environment;
+    WebProofVerifier public immutable webProof;
 
-    constructor(address actorRegistry, address tokenAddress, address ledgerAddress, address buildingAddress, address environmentAddress) {
+    constructor(address actorRegistry, address tokenAddress, address ledgerAddress, address buildingAddress, address environmentAddress, address webProofAddress) {
         actors = IAccessControl(actorRegistry);
         token = MaterialBatchToken(tokenAddress);
         ledger = BatchLedger(ledgerAddress);
         buildings = BuildingRegistry(buildingAddress);
         environment = EnvironmentalRegistry(environmentAddress);
+        webProof = WebProofVerifier(webProofAddress);
     }
 
     modifier onlyRole(bytes32 role) {
@@ -210,6 +213,21 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
         if (manufacturer == msg.sender) revert VerifierIsManufacturer(msg.sender);
 
         environment.recordMeasurements(batchId, indicatorIds, values, validUntil, msg.sender, evidenceHash);
+    }
+
+    function recordAttestedEnvironmentalData(
+        WebProofVerifier.EnvironmentalProof calldata proof,
+        bytes[] calldata signatures
+    ) external safe nonReentrant onlyRole(Roles.MANUFACTURER_ROLE) {
+        (address manufacturer,, BatchLedger.BatchState state,,,,,) = ledger.batches(proof.batchId);
+
+        if (manufacturer == address(0)) revert BatchNotFound(proof.batchId);
+        if (state != BatchLedger.BatchState.Certified) revert BatchNotCertified(proof.batchId);
+        if (manufacturer != msg.sender) revert NotBatchManufacturer(proof.batchId, msg.sender);
+
+        bytes32 digest = webProof.consume(proof, signatures);
+
+        environment.recordAttestedMeasurements(proof, digest);
     }
 
     function revokeEnvironmentalData(uint32 batchId, bytes32 indicatorId, bytes32 reasonHash)

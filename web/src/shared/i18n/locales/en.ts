@@ -151,14 +151,22 @@ export const en = {
     impact: {
       eyebrow: 'Environmental impact',
       title: 'What this piece costs the planet',
-      lead: 'The values were recorded for the whole batch by an accredited verifier. The impact of the piece is its quantity multiplied by the value of one unit.',
+      lead: 'The values were recorded for the whole batch. The impact of the piece is its quantity multiplied by the value of one unit.',
+      none: 'Not recorded for this batch.',
+      source: {
+        verifier: 'These values were recorded by an accredited verifier.',
+        attestedTitle: 'Confirmed by the source',
+        attestedText: 'The values were read from the web page of an environmental registry over a secure connection. At least two independent attestors checked the proof of that connection and signed it before the smart contract accepted the numbers.',
+        attestedLimit: 'This proves what the registry page showed at that moment. It does not prove that the declaration itself is correct.',
+        fingerprint: 'Fingerprint of the source address',
+        tx: 'Transaction',
+      },
       carbon: 'Carbon footprint',
       carbonValue: '{{value}} t CO₂e',
       carbonFormula: '{{units}} × {{perUnit}} g CO₂e per unit = {{total}} g CO₂e',
       water: 'Water use',
       waterValue: '{{value}} l',
       waterFormula: '{{units}} × {{perUnit}} l per unit = {{total}} l',
-      none: 'Not recorded for this batch.',
       counted: 'Counts towards the passport of building #{{building}}.',
       notCounted: 'Does not count towards any building: the piece was not installed.',
     },
@@ -196,6 +204,10 @@ export const en = {
       batchCertified: {
         title: 'Batch certified',
         text: 'The third certifier approved {{score}} units. Two of three votes agree, so the token of the batch was created with the smaller approved amount.',
+      },
+      environmentalAttested: {
+        title: 'Environmental data confirmed by the source',
+        text: 'The carbon footprint and the water use of the batch were read from a registry web page. Independent attestors checked the proof and signed it.',
       },
       environmentalRecorded: {
         title: 'Environmental data recorded',

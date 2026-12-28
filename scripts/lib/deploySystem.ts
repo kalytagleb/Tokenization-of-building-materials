@@ -6,6 +6,7 @@ export interface DeployOptions {
     baseURI: string;
     requiredVotes: number;
     acceptanceWindow: number;
+    attestorThreshold?: number;
 }
 
 export async function deploySystem(ethers: any, admin: any, options: DeployOptions) {
@@ -23,12 +24,15 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
     const buildings = await deploy("BuildingRegistry", [registryAddress]);
     const environment = await deploy("EnvironmentalRegistry", [registryAddress]);
 
+    const webProof = await deploy("WebProofVerifier", [registryAddress, options.attestorThreshold ?? 2]);
+
     const orchestrator = await deploy("SupplyChainOrchestrator", [
         registryAddress,
         await token.getAddress(),
         await ledger.getAddress(),
         await buildings.getAddress(),
         await environment.getAddress(),
+        await webProof.getAddress(),
     ]);
 
     await (await registry.grantRole(roleId(ethers, "ORCHESTRATOR_ROLE"), await orchestrator.getAddress())).wait();
@@ -39,6 +43,7 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
         ledger,
         buildings,
         environment,
+        webProof,
         orchestrator
     };
 }

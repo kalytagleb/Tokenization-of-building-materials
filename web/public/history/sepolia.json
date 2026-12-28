@@ -236,7 +236,7 @@
    ],
    "data": "0xd1be518f1cc46a938f7cd4e682fe2441a67654952c1200981b5c4a5db3ffdb55",
    "blockNumber": 12302954,
-   "logIndex": 301,
+   "logIndex": 301, 
    "transactionHash": "0xd90252d5c1850390818d6de35a2b2c995e992589489f00de49383337c13ecd10",
    "timestamp": 1796829060
   },

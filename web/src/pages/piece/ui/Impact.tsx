@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { Section } from '@/shared/ui'
-import { formatNumber } from '@/shared/lib'
+import { formatNumber, shortHash } from '@/shared/lib'
 import { impactOf } from '@/entities/piece'
 import type { PiecePassport } from '@/entities/piece'
 import styles from './Impact.module.css'
+import { txUrl } from '@/shared/config'
 
 interface CardProps {
   label: string
@@ -21,6 +22,34 @@ function ImpactCard({label, value, formula}: CardProps) {
       {formula && <p className={styles.formula}>{formula}</p>}
     </div>
   )
+}
+
+function ValuesSource({piece}: {piece: PiecePassport}) {
+  const {t} = useTranslation()
+
+  if (piece.valuesSource === 'attested' && piece.attestation) {
+    return (
+      <aside className={styles.source} aria-label={t('piece.impact.source.attestedTitle')}>
+        <h3 className={styles.sourceTitle}>
+          <span aria-hidden="true">✓ </span>
+          {t('piece.impact.source.attestedTitle')}
+        </h3>
+        <p className={styles.sourceText}>{t('piece.impact.source.attestedText')}</p>
+        <p className={styles.sourceLimit}>{t('piece.impact.source.attestedLimit')}</p>
+        <p className={styles.sourceMeta}>
+          {t('piece.impact.source.fingerprint')}: <code>{shortHash(piece.attestation.sourceHash)}</code> · {t('piece.impact.source.tx')}:{' '}
+          <a href={txUrl(piece.attestation.tx)} target="_blank" rel="noopener noreferrer">
+            <code>{shortHash(piece.attestation.tx)}</code> ↗
+            <span className="visually-hidden"> ({t('piece.history.viewTx')}, {t('newTab')})</span>
+          </a>
+        </p>
+      </aside>
+    )
+  }
+  if (piece.valuesSource === 'verifier') {
+    return <p className={styles.counted}>{t('piece.impact.source.verifier')}</p>
+  }
+  return null
 }
 
 export function Impact({ piece }: { piece: PiecePassport }) {
@@ -59,6 +88,7 @@ export function Impact({ piece }: { piece: PiecePassport }) {
           }
         />
       </div>
+      <ValuesSource piece={piece} />
       <p className={styles.counted}>
         {piece.status === 'installed'
           ? t('piece.impact.counted', { building: piece.buildingId })

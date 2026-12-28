@@ -34,3 +34,30 @@
   margin: var(--space-2) 0;
   color: var(--color-text-muted);
 }
+.source {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent, currentColor);
+  border-radius: var(--radius-lg);
+}
+.sourceTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.sourceText {
+  margin: 0 0 var(--space-2);
+}
+.sourceLimit {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.sourceMeta {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}

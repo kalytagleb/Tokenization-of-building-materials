@@ -21,8 +21,11 @@ import type { EventKind, PieceEvent, PiecePassport, Role } from '../model/types'
 const GWP_ID = keccak256(stringToBytes('GWP_TOTAL'))
 const WATER_ID = keccak256(stringToBytes('WATER_USE'))
 
-function describe(group: Entry[]): {kind: EventKind; role?: Role; score?: number} {
+function describe(group: Entry[]): {kind: EventKind; role?: Role; score?: number; source?: string} {
     const byName = (name: string) => group.find((entry) => entry.name === name)
+
+    const attested = byName('MeasurementAttested')
+    if (attested) return {kind: 'environmentalAttested', source: attested.args.sourceHash as string}
     const certified = byName('BatchCertified')
     if (certified) return {kind: 'batchCertified', role: 'certifier', score: toNumber(certified.args.attestedAmount as bigint)}
 
@@ -69,7 +72,7 @@ async function readHistory(client: PublicClient, deployment: Deployment, pieceId
     const batchTopic = topicOf(batchId)
     const pieceEvents = selectors(ledgerAbi, PIECE_EVENTS)
     const batchEvents = selectors(ledgerAbi, BATCH_EVENTS)
-    const measurement = selectors(environmentAbi, ['MeasurementRecorded'])
+    const measurement = selectors(environmentAbi, ['MeasurementRecorded', 'MeasurementAttested'])
     const isLedger = (log: RawLog) => log.address.toLowerCase() === ledger
     const isEnvironment = (log: RawLog) => log.address.toLowerCase() === environment
     const has = (list: Hex[], log: RawLog) => list.includes(log.topics[0].toLowerCase() as Hex)
@@ -149,6 +152,9 @@ export async function fetchPiece(client: PublicClient, pieceId: number, deployme
     ])
 
     const {events, complete} = await readHistory(client, deployment, pieceId, batchId, cache)
+    const lastWrite = [...events].reverse().find((e) => e.kind === 'environmentalAttested' || e.kind === 'environmentalRecorded')
+    const hasValues = gwp !== null || water !== null
+    const attestedWrite = hasValues && lastWrite?.kind === 'environmentalAttested' && lastWrite.source ? lastWrite : null
 
     return {
         id: pieceId,
@@ -159,6 +165,10 @@ export async function fetchPiece(client: PublicClient, pieceId: number, deployme
         locked,
         gwpGramsPerUnit: gwp,
         waterLitresPerUnit: water,
+        valuesSource: !hasValues ? null : attestedWrite ? 'attested' : lastWrite ? 'verifier' : null,
+        attestation: attestedWrite 
+          ? {tx: attestedWrite.tx, sourceHash: attestedWrite.source!, timestamp: attestedWrite.timestamp}
+          : null,
         events,
         historyComplete: complete,
     }

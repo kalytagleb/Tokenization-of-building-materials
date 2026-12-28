@@ -34,4 +34,5 @@ export const environmentAbi = parseAbi([
     'function measurements(uint32 batchId, bytes32 indicatorId) view returns (uint128 value, uint48 validUntil, bool recorded, bool revoked)',
     'event IndicatorDefined(bytes32 indexed indicatorId, bytes32 unit, string name)',
     'event MeasurementRecorded(uint32 indexed batchId, bytes32 indexed indicatorId, uint128 value, uint48 validUntil, address verifier, bytes32 evidenceHash)',
+    'event MeasurementAttested(uint32 indexed batchId, bytes32 sourceHash, uint48 issuedAt, bytes32 digest)',
 ])

@@ -24,7 +24,7 @@ export function selectors(abi: readonly unknown[], names: string[]): Hex[] {
 export const PIECE_EVENTS = ['PieceDispatched', 'PieceDelivered', 'PieceAccepted', 'PieceDisputed', 'PieceDisputeResolved', 'PieceAcceptedByTimeout', 'PieceInstalled']
 export const BATCH_EVENTS = ['BatchProposed', 'BatchVoted', 'BatchCertified', 'BatchRejected', 'BatchRevoked']
 export const LEDGER_EVENTS = [...PIECE_EVENTS, ...BATCH_EVENTS, 'RawMaterialRecorded']
-export const ENVIRONMENT_EVENTS = ['IndicatorDefined', 'MeasurementRecorded']
+export const ENVIRONMENT_EVENTS = ['IndicatorDefined', 'MeasurementRecorded', 'MeasurementAttested']
 
 export interface Entry {
     log: RawLog
