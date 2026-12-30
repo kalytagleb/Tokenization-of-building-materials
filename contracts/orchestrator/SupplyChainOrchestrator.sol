@@ -31,6 +31,7 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     error NotPartyOfPiece(uint256 pieceId, address caller);
     error NotAllowedToRevoke(uint32 batchId, address caller);
     error TokenDoesNotMatchBatch(uint32 batchId, uint256 tokenId);
+    error StockAboveBalance(uint32 batchId, uint96 quantity, uint256 balance);
 
     IAccessControl public immutable actors;
     MaterialBatchToken public immutable token;
@@ -125,6 +126,17 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
             if (!ledger.hasVoted(batchId, msg.sender)) revert NotAllowedToRevoke(batchId, msg.sender);
         }
         ledger.revokeBatch(batchId, msg.sender, reasonHash);
+    }
+
+    function attestStock(uint32 batchId, uint96 quantity, uint48 validUntil, bytes32 evidenceHash)
+        external safe nonReentrant onlyRole(Roles.WAREHOUSE_ROLE)
+    {
+        (,,,,,,, uint64 mainTokenId) = ledger.batches(batchId);
+        if (mainTokenId != 0) {
+            uint256 balance = token.balanceOf(mainTokenId);
+            if (quantity > balance) revert StockAboveBalance(batchId, quantity, balance);
+        }
+        ledger.attestStock(batchId, msg.sender, quantity, validUntil, evidenceHash);
     }
 
     function dispatchPiece(uint32 batchId, uint96 amount, address transporter, uint32 buildingId)

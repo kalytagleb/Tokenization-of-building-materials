@@ -87,8 +87,8 @@ contract MaterialBatchToken is ERC3525, IERC5192, OrchestratorGuard {
         address to_, 
         uint256 fromTokenId_, 
         uint256 toTokenId_, 
-        uint256 slot_, 
-        uint256 value_
+        uint256, 
+        uint256
     ) internal virtual override {
         // a locked token is frozen, as the source and as the target.
         if (fromTokenId_ != 0 && _locked[fromTokenId_]) {
@@ -103,8 +103,5 @@ contract MaterialBatchToken is ERC3525, IERC5192, OrchestratorGuard {
         if (isMovement && !_isOrchestrator(msg.sender)) {
             revert NotOrchestrator(msg.sender);
         }
-
-        slot_;
-        value_;
     }
 }

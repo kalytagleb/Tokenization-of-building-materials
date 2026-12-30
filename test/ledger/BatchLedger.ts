@@ -29,6 +29,7 @@ describe("BatchLedger", function () {
   let transporter: any;
   let builder: any;
   let stranger: any;
+  let warehouse: any;
 
   let registry: any;
   let ledger: any;
@@ -40,7 +41,7 @@ describe("BatchLedger", function () {
   const PIECE = 2n; // the id of the token of the first piece
 
   beforeEach(async function () {
-    [admin, orchestrator, miner, manufacturer, certifier, transporter, builder, stranger, certifier2, certifier3] =
+    [admin, orchestrator, miner, manufacturer, certifier, transporter, builder, stranger, certifier2, certifier3, warehouse] =
       await ethers.getSigners();
 
     registry = await ethers.deployContract("ActorRegistry", [admin.address]);
@@ -63,6 +64,11 @@ describe("BatchLedger", function () {
     await ethers.provider.send("evm_mine", []);
   }
 
+  async function stockConfirmed(batchId = 1, quantity = 1000n) {
+    const until = (await now()) + 29 * 24 * 3600;
+    await ledger.connect(orchestrator).attestStock(batchId, warehouse.address, quantity, until, HASH);
+  }
+
   // A raw material is recorded and a batch is proposed. Returns the batch id.
   async function proposedBatch() {
     await ledger.connect(orchestrator).recordRawMaterial(miner.address, HASH);
@@ -83,6 +89,7 @@ describe("BatchLedger", function () {
     await ledger
       .connect(orchestrator)
       .attachToken(batchId, MAIN_TOKEN);
+    await stockConfirmed(batchId);
     return batchId;
   }
 
@@ -439,6 +446,106 @@ describe("BatchLedger", function () {
     });
   });
 
+    // ---------------------------------------------------------------------------
+  describe("physical stock (confirmed by a warehouse)", function () {
+    const DAY = 24 * 3600;
+    const attest = (batchId: number, who: string, quantity: bigint, until: number) =>
+      ledger.connect(orchestrator).attestStock(batchId, who, quantity, until, HASH);
+    const send = (batchId: number, amount: bigint) =>
+      ledger.connect(orchestrator).createPiece(PIECE, batchId, transporter.address, BUILDING, amount, manufacturer.address);
+
+    // A certified batch WITHOUT a stock confirmation (the helper certifiedBatch() adds one).
+    async function certifiedWithoutStock() {
+      const batchId = await proposedBatch();
+      const until = (await now()) + 1000;
+      await ledger.connect(orchestrator).voteApprove(batchId, certifier.address, ATTESTED, until, HASH);
+      await ledger.connect(orchestrator).voteApprove(batchId, certifier2.address, ATTESTED, until, HASH);
+      await ledger.connect(orchestrator).attachToken(batchId, MAIN_TOKEN);
+      return batchId;
+    }
+
+    it("a piece can not be sent before a warehouse confirmed the stock", async function () {
+      const batchId = await certifiedWithoutStock();
+
+      await expect(send(batchId, 40n)).to.be.revertedWithCustomError(ledger, "NoStockAttestation");
+      expect(await ledger.availableStock(batchId)).to.equal(0n);
+    });
+
+    it("records the confirmation, emits an event and counts the free quantity", async function () {
+      const batchId = await certifiedWithoutStock();
+      const until = (await now()) + 5 * DAY;
+
+      await expect(attest(batchId, warehouse.address, 70n, until))
+        .to.emit(ledger, "StockAttested")
+        .withArgs(batchId, warehouse.address, 70n, until, HASH);
+
+      const stock = await ledger.stock(batchId);
+      expect(stock.warehouse).to.equal(warehouse.address);
+      expect(stock.quantity).to.equal(70n);
+      expect(stock.dispatched).to.equal(0n);
+      expect(await ledger.availableStock(batchId)).to.equal(70n);
+
+      await send(batchId, 40n);
+      expect(await ledger.availableStock(batchId)).to.equal(30n);
+    });
+
+    it("refuses to send more than the confirmed stock", async function () {
+      const batchId = await certifiedWithoutStock();
+      await attest(batchId, warehouse.address, 50n, (await now()) + 5 * DAY);
+
+      await expect(send(batchId, 51n)).to.be.revertedWithCustomError(ledger, "AmountAboveStock");
+      await send(batchId, 50n); // exactly the stock is fine
+    });
+
+    it("an old confirmation expires, a new one replaces it and restarts the count", async function () {
+      const batchId = await certifiedWithoutStock();
+      await attest(batchId, warehouse.address, 50n, (await now()) + 100);
+      await passTime(200);
+
+      expect(await ledger.availableStock(batchId)).to.equal(0n);
+      await expect(send(batchId, 10n)).to.be.revertedWithCustomError(ledger, "StockAttestationExpired");
+
+      await attest(batchId, warehouse.address, 50n, (await now()) + 5 * DAY);
+      expect((await ledger.stock(batchId)).dispatched).to.equal(0n);
+      await send(batchId, 10n);
+    });
+
+    it("the manufacturer can not be the warehouse of his own batch", async function () {
+      const batchId = await certifiedWithoutStock();
+
+      await expect(
+        attest(batchId, manufacturer.address, 10n, (await now()) + DAY),
+      ).to.be.revertedWithCustomError(ledger, "WarehouseIsManufacturer");
+    });
+
+    it("refuses a zero warehouse, a zero quantity and a wrong validity", async function () {
+      const batchId = await certifiedWithoutStock();
+      const t = await now();
+
+      await expect(attest(batchId, ethers.ZeroAddress, 10n, t + DAY)).to.be.revertedWithCustomError(ledger, "ZeroAddress");
+      await expect(attest(batchId, warehouse.address, 0n, t + DAY)).to.be.revertedWithCustomError(ledger, "ZeroAmount");
+      await expect(attest(batchId, warehouse.address, 10n, t - 1)).to.be.revertedWithCustomError(
+        ledger,
+        "ValidityInThePast",
+      );
+      await expect(attest(batchId, warehouse.address, 10n, t + 31 * DAY)).to.be.revertedWithCustomError(
+        ledger,
+        "StockValidityTooLong",
+      );
+    });
+
+    it("only a certified batch can get a stock confirmation", async function () {
+      const batchId = await proposedBatch(); // only Proposed
+      const until = (await now()) + DAY;
+
+      await expect(attest(batchId, warehouse.address, 10n, until)).to.be.revertedWithCustomError(
+        ledger,
+        "WrongBatchState",
+      );
+      await expect(attest(99, warehouse.address, 10n, until)).to.be.revertedWithCustomError(ledger, "WrongBatchState");
+    });
+  });
+
   // ---------------------------------------------------------------------------
   describe("the way of a piece", function () {
     it("goes InTransit -> Delivered -> Accepted -> Installed and emits every step", async function () {
@@ -738,6 +845,7 @@ describe("BatchLedger", function () {
         ["markDisputed", () => ledger.connect(stranger).markDisputed(PIECE, stranger.address, HASH)],
         ["resolveDispute", () => ledger.connect(stranger).resolveDispute(PIECE, stranger.address, true, HASH)],
         ["markAcceptedByTimeout", () => ledger.connect(stranger).markAcceptedByTimeout(PIECE, stranger.address)],
+        ["attestStock", () => ledger.connect(stranger).attestStock(1, warehouse.address, 10n, 9999999999, HASH)],
       ];
 
       for (const [name, call] of calls) {

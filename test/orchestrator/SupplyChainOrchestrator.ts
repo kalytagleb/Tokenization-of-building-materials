@@ -20,13 +20,14 @@ describe("SupplyChainOrchestrator", function () {
   // The people of the supply chain. Each one is just an account of the test network.
   let admin: any, miner: any, manufacturer: any, certifier: any, transporter: any, builder: any, stranger: any;
   let certifier2: any, certifier3: any;
+  let warehouse: any;
 
   // The five contracts of the system.
   let registry: any, token: any, ledger: any, buildings: any, environment: any, webProof: any, orch: any;
 
   // Runs before EVERY test: a fresh system, so tests never affect each other.
   beforeEach(async function () {
-    [admin, miner, manufacturer, certifier, transporter, builder, stranger, certifier2, certifier3] =
+    [admin, miner, manufacturer, certifier, transporter, builder, stranger, warehouse, certifier2, certifier3] =
       await ethers.getSigners();
 
     registry = await ethers.deployContract("ActorRegistry", [admin.address]);
@@ -54,6 +55,7 @@ describe("SupplyChainOrchestrator", function () {
     await registry.grantRole(role("CERTIFIER_ROLE"), certifier3.address);
     await registry.grantRole(role("TRANSPORTER_ROLE"), transporter.address);
     await registry.grantRole(role("BUILDER_ROLE"), builder.address);
+    await registry.grantRole(role("WAREHOUSE_ROLE"), warehouse.address);
   });
 
   // The current time of the test blockchain.
@@ -70,6 +72,11 @@ describe("SupplyChainOrchestrator", function () {
   // ---- Helpers: each one builds the situation up to some step ---------------
 
   // A raw material is recorded, a batch (100 units) is proposed, a building exists.
+  
+  async function stockAttested(quantity = 90) {
+    await orch.connect(warehouse).attestStock(1, quantity, (await now()) + 7 * 24 * 3600, HASH);
+  }
+
   async function proposed() {
     await orch.connect(miner).recordRawMaterial(HASH);
     await orch.connect(manufacturer).proposeBatch(1, 100, HASH);
@@ -82,6 +89,7 @@ describe("SupplyChainOrchestrator", function () {
     await proposed();
     await orch.connect(certifier).approveBatch(1, 90, (await now()) + 10000, HASH);
     await orch.connect(certifier2).approveBatch(1, 90, (await now()) + 10000, HASH);
+    await stockAttested();
   }
 
   // Token 1 is the main token of the batch, so the first piece is token 2.
@@ -111,6 +119,7 @@ describe("SupplyChainOrchestrator", function () {
       await proposed();
       await orch.connect(certifier).approveBatch(1, 90, (await now()) + 10000, HASH);
       await orch.connect(certifier2).approveBatch(1, 90, (await now()) + 10000, HASH);
+      await stockAttested();
 
       // the main token exists, belongs to the manufacturer, holds the confirmed amount
       expect(await token.ownerOf(1)).to.equal(manufacturer.address);

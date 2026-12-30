@@ -3,7 +3,7 @@
 // A failed run prints its seed, so the exact same walk can be replayed.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
+import { attestStock, deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
 
 const { ethers } = await network.create();
 const HASH = ethers.id("document");
@@ -28,7 +28,7 @@ function generator(seed: number) {
 }
 
 async function setup() {
-    const [admin, miner, manufacturer, c1, c2, , transporter, builder, stranger] = await ethers.getSigners();
+    const [admin, miner, manufacturer, c1, c2, , transporter, builder, stranger, warehouse] = await ethers.getSigners();
     const sys = await deploySystem(ethers, admin, {
         baseURI: "https://passport.example/",
         requiredVotes: 2,
@@ -39,6 +39,7 @@ async function setup() {
     for (const [role, who] of [
         ["MINER_ROLE", miner], ["MANUFACTURER_ROLE", manufacturer], ["BUILDER_ROLE", builder],
         ["TRANSPORTER_ROLE", transporter], ["CERTIFIER_ROLE", c1], ["CERTIFIER_ROLE", c2],
+        ["WAREHOUSE_ROLE", warehouse]
     ] as const) await (await registry.grantRole(roleId(ethers, role), who.address)).wait();
 
     await (await orchestrator.connect(builder).registerBuilding(HASH)).wait();
@@ -47,6 +48,7 @@ async function setup() {
     const until = (await ethers.provider.getBlock("latest"))!.timestamp + 3 * 365 * 24 * 3600;
     await (await orchestrator.connect(c1).approveBatch(1, 100, until, HASH)).wait();
     await (await orchestrator.connect(c2).approveBatch(1, 100, until, HASH)).wait();
+    await attestStock(ethers, orchestrator.connect(warehouse), 1, 100);
 
     const domain = {
         name: "MaterialPassportDelivery", version: "1",
@@ -54,7 +56,7 @@ async function setup() {
         verifyingContract: await sys.receipts.getAddress(),
     }
 
-    return { admin, miner, manufacturer, c1, transporter, builder, stranger, ledger, token, orchestrator, domain };
+    return { admin, miner, manufacturer, c1, transporter, builder, stranger, ledger, token, orchestrator, domain, warehouse };
 }
 
 // The names of the actions that happened at least once (to prove that the walk really explores).
@@ -122,6 +124,9 @@ async function walk(seed: number, steps: number) {
                 else assert.deepEqual(snapshot, { owner, balance }, `locked piece ${id} changed (${where})`);
             }
         }
+
+        const stock = await s.ledger.stock(1);
+        assert.ok(stock.dispatched <= stock.quantity, `dispatched more than the warehouse confirmed (${where})`);
     }
 
     for (let step = 1; step <= steps; step++) {
@@ -132,14 +137,20 @@ async function walk(seed: number, steps: number) {
             await ethers.provider.send("evm_mine", []);
         }
 
-        const kind = pick(["dispatch", "dispatch", "confirm", "confirm", "receipt", "log", "accept", "dispute", "dispute", "dispute", "resolve", "resolve", "resolve", "timeout", "install", "install", "reclaim", "expire", "revoke_rare"]);
+        const kind = pick(["dispatch", "dispatch", "confirm", "confirm", "receipt", "log", "accept", "dispute", "dispute", "dispute", "resolve", "resolve", "resolve", "timeout", "install", "install", "reclaim", "expire", "revoke_rare", "attest", "attest"]);
         // Most of the time the target is a piece that is in the right state for the action (so the walk
         // goes deep); sometimes a random piece (the call must then be refused).
         const wanted: Record<string, number[]> = { confirm: [1], receipt: [1], log: [1], accept: [2], dispute: [2], resolve: [5], timeout: [2], install: [3], reclaim: [6], expire: [5] };
         const fitting = pieces.filter((p) => wanted[kind]?.includes(lastState.get(p)!));
         const id = pieces.length === 0 ? 0n : fitting.length > 0 && rnd() < 0.8 ? pick(fitting) : pick(pieces);
 
-        if (kind === "dispatch") {
+        if (kind === "attest") {
+            const mainBalance: bigint = await s.token["balanceOf(uint256)"]((await s.ledger.batches(1)).mainTokenId);
+            const quantity = mainBalance === 0n ? 1n : 1n + BigInt(Math.floor(rnd() * Number(mainBalance)));
+            const now = (await ethers.provider.getBlock("latest"))!.timestamp;
+            const validFor = pick([3600, 5 * 86400, 29 * 86400]);
+            await attempt("attest", () => s.orchestrator.connect(who(s.warehouse)).attestStock(1, quantity, now + validFor, HASH));
+        } else if (kind === "dispatch") {
             const amount = 1 + Math.floor(rnd() * 20);
             const receipt = await attempt("dispatch", () => s.orchestrator.connect(who(s.manufacturer)).dispatchPiece(1, amount, s.transporter.address, 1));
             if (receipt) {

@@ -48,11 +48,19 @@ contract BatchLedger is OrchestratorGuard {
         uint48 deliveredAt;
     }
 
+    struct StockAttestation {
+        address warehouse;
+        uint48 validUntil;
+        uint96 quantity;
+        uint96 dispatched;
+    }
+
     uint32 public lastRawMaterialId;
     uint32 public lastBatchId;
     uint8 public immutable requiredVotes;
     uint48 public immutable acceptanceWindow;
     uint48 public constant DISPUTE_DECISION_WINDOW = 14 days;
+    uint48 public constant MAX_STOCK_VALIDITY = 30 days;
 
     mapping(uint32 => RawMaterial) public rawMaterials;
     mapping(uint32 => Batch) public batches;
@@ -60,6 +68,7 @@ contract BatchLedger is OrchestratorGuard {
     // batchId => certifier => did he already vote?
     mapping(uint32 => mapping(address => bool)) public hasVoted;
     mapping(uint256 => Piece) public pieces;
+    mapping(uint32 => StockAttestation) public stock;
 
     event RawMaterialRecorded(uint32 indexed rawMaterialId, address indexed miner, bytes32 documentHash);
 
@@ -88,6 +97,14 @@ contract BatchLedger is OrchestratorGuard {
         uint32 indexed batchId,
         address indexed actor,
         bytes32 reasonHash
+    );
+
+    event StockAttested(
+        uint32 indexed batchId,
+        address indexed warehouse,
+        uint96 quantity,
+        uint48 validUntil,
+        bytes32 evidenceHash
     );
 
     event PieceDispatched(
@@ -160,6 +177,11 @@ contract BatchLedger is OrchestratorGuard {
     error DisputeWindowClosed(uint256 pieceId, uint48 deadline);
     error AcceptanceWindowOpen(uint256 pieceId, uint48 deadline);
     error DisputeDecisionPending(uint256 pieceId, uint48 until);
+    error WarehouseIsManufacturer(address account);
+    error StockValidityTooLong(uint48 validUntil, uint48 maxValidUntil);
+    error NoStockAttestation(uint32 batchId);
+    error StockAttestationExpired(uint32 batchId, uint48 validUntil);
+    error AmountAboveStock(uint32 batchId, uint96 requested, uint96 available);
 
     constructor(address actorRegistry, uint8 requiredVotes_, uint48 acceptanceWindow_) OrchestratorGuard(actorRegistry) {
         if (requiredVotes_ == 0) revert InvalidQuorum(requiredVotes_);
@@ -266,6 +288,31 @@ contract BatchLedger is OrchestratorGuard {
         emit BatchRevoked(batchId, actor, reasonHash);
     }
 
+    function attestStock(uint32 batchId, address warehouse, uint96 quantity, uint48 validUntil, bytes32 evidenceHash)
+        external
+        onlyOrchestrator
+    {
+        if (warehouse == address(0)) revert ZeroAddress();
+        if (quantity == 0) revert ZeroAmount();
+
+        Batch storage batch = _requireBatchState(batchId, BatchState.Certified);
+
+        if (warehouse == batch.manufacturer) revert WarehouseIsManufacturer(warehouse);
+        if (validUntil <= block.timestamp) revert ValidityInThePast(validUntil);
+        uint48 maxValidUntil = uint48(block.timestamp) + MAX_STOCK_VALIDITY;
+        if (validUntil > maxValidUntil) revert StockValidityTooLong(validUntil, maxValidUntil);
+
+        stock[batchId] = StockAttestation(warehouse, validUntil, quantity, 0);
+
+        emit StockAttested(batchId, warehouse, quantity, validUntil, evidenceHash);
+    }
+
+    function availableStock(uint32 batchId) public view returns (uint96) {
+        StockAttestation storage s = stock[batchId];
+        if (s.warehouse == address(0) || block.timestamp > s.validUntil) return 0;
+        return s.quantity - s.dispatched;
+    }
+
     function createPiece(
         uint256 pieceId,
         uint32 batchId,
@@ -282,6 +329,14 @@ contract BatchLedger is OrchestratorGuard {
         if (block.timestamp > batch.validUntil) revert CertificateExpired(batchId, batch.validUntil);
         
         if (pieces[pieceId].state != PieceState.None) revert PieceAlreadyExists(pieceId);
+
+        StockAttestation storage s = stock[batchId];
+        if (s.warehouse == address(0)) revert NoStockAttestation(batchId);
+        if (block.timestamp > s.validUntil) revert StockAttestationExpired(batchId, s.validUntil);
+        uint96 free = s.quantity - s.dispatched;
+        if (amount > free) revert AmountAboveStock(batchId, amount, free);
+        s.dispatched += amount;
+
         pieces[pieceId] = Piece(transporter, batchId, buildingId, PieceState.InTransit, 0);
         emit PieceDispatched(pieceId, batchId, buildingId, transporter, amount, actor);
     }

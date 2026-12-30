@@ -1,7 +1,7 @@
 // Deterministic tests for the five fixes made after the teacher's review.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
+import { attestStock, deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
 
 const { ethers } = await network.create();
 const HASH = ethers.id("document");
@@ -21,7 +21,7 @@ async function jump(seconds: number) {
 }
 
 async function setup(validityDays = 3 * 365) {
-    const [admin, miner, manufacturer, c1, c2, c3, transporter, builder, stranger] = await ethers.getSigners();
+    const [admin, miner, manufacturer, c1, c2, c3, transporter, builder, stranger, warehouse] = await ethers.getSigners();
     const sys = await deploySystem(ethers, admin, {
         baseURI: "https://passport.example/", requiredVotes: 2, acceptanceWindow: 3600, attestorThreshold: 2,
     });
@@ -29,6 +29,7 @@ async function setup(validityDays = 3 * 365) {
     for (const [role, who] of [
         ["MINER_ROLE", miner], ["MANUFACTURER_ROLE", manufacturer], ["BUILDER_ROLE", builder],
         ["TRANSPORTER_ROLE", transporter], ["CERTIFIER_ROLE", c1], ["CERTIFIER_ROLE", c2], ["CERTIFIER_ROLE", c3],
+        ["WAREHOUSE_ROLE", warehouse]
     ] as const) await (await registry.grantRole(roleId(ethers, role), who.address)).wait();
     await (await orchestrator.connect(builder).registerBuilding(HASH)).wait();
     await (await orchestrator.connect(miner).recordRawMaterial(HASH)).wait();
@@ -37,7 +38,8 @@ async function setup(validityDays = 3 * 365) {
     const until = now + validityDays * DAY;
     await (await orchestrator.connect(c1).approveBatch(1, 100, until, HASH)).wait();
     await (await orchestrator.connect(c2).approveBatch(1, 100, until, HASH)).wait();
-    return { admin, miner, manufacturer, c1, c2, c3, transporter, builder, stranger, ledger, token, orchestrator, until };
+    await attestStock(ethers, orchestrator.connect(warehouse), 1, 100);
+    return { admin, miner, manufacturer, c1, c2, c3, transporter, builder, stranger, ledger, token, orchestrator, until, warehouse };
 }
 
 // Send a piece and read its id from the PieceDispatched event.
@@ -124,8 +126,9 @@ describe("Fixes after the teacher's review", () => {
         assert.equal(await bal(id), 0n);
         assert.equal(Number((await s.ledger.pieces(id)).state), 7);
         // once only
-        await rejects(s.orchestrator.connect(s.manufacturer).reclaimReturned(id), s.ledger, "WrongPieceState");
+        await rejects(s.orchestrator.connect(s.manufacturer).dispatchPiece(1, 100, s.transporter.address, 1), s.ledger, "AmountAboveStock");
         // the full amount can be dispatched again
+        await attestStock(ethers, s.orchestrator.connect(s.warehouse), 1, 100);
         await dispatch(s, 100);
     });
 

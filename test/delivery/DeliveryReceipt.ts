@@ -1,7 +1,7 @@
 // Tests of the signed delivery receipt (EIP-712) and of the transport log.
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
+import { attestStock, deploySystem, roleId } from "../../scripts/lib/deploySystem.js";
 
 const { ethers } = await network.create();
 const HASH = ethers.id("document");
@@ -23,7 +23,7 @@ async function now() {
 }
 
 async function setup() {
-    const [admin, miner, manufacturer, c1, c2, transporter, otherTransporter, builder, stranger] = await ethers.getSigners();
+    const [admin, miner, manufacturer, c1, c2, transporter, otherTransporter, builder, stranger, warehouse] = await ethers.getSigners();
     const sys = await deploySystem(ethers, admin, {
         baseURI: "https://passport.example/", requiredVotes: 2, acceptanceWindow: 3600, attestorThreshold: 2,
     });
@@ -31,7 +31,7 @@ async function setup() {
     for (const [role, who] of [
         ["MINER_ROLE", miner], ["MANUFACTURER_ROLE", manufacturer], ["BUILDER_ROLE", builder],
         ["TRANSPORTER_ROLE", transporter], ["TRANSPORTER_ROLE", otherTransporter],
-        ["CERTIFIER_ROLE", c1], ["CERTIFIER_ROLE", c2],
+        ["CERTIFIER_ROLE", c1], ["CERTIFIER_ROLE", c2], ["WAREHOUSE_ROLE", warehouse]
     ] as const) await (await registry.grantRole(roleId(ethers, role), who.address)).wait();
     await (await orchestrator.connect(builder).registerBuilding(HASH)).wait();
     await (await orchestrator.connect(miner).recordRawMaterial(HASH)).wait();
@@ -39,13 +39,14 @@ async function setup() {
     const until = (await now()) + 3 * 365 * DAY;
     await (await orchestrator.connect(c1).approveBatch(1, 100, until, HASH)).wait();
     await (await orchestrator.connect(c2).approveBatch(1, 100, until, HASH)).wait();
+    await attestStock(ethers, orchestrator.connect(warehouse), 1, 100);
 
     const domain = {
         name: "MaterialPassportDelivery", version: "1",
         chainId: (await ethers.provider.getNetwork()).chainId,
         verifyingContract: await receipts.getAddress(),
     };
-    return { admin, manufacturer, transporter, otherTransporter, builder, stranger, ledger, token, orchestrator, receipts, domain };
+    return { admin, manufacturer, transporter, otherTransporter, builder, stranger, ledger, token, orchestrator, receipts, domain, warehouse };
 }
 
 const TYPES = { Receipt: [

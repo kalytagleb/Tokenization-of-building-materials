@@ -1,0 +1,8 @@
+{
+  "remappings": [
+    "@openzeppelin/=node_modules/@openzeppelin/",
+    "@solvprotocol/=node_modules/@solvprotocol/"
+  ],
+  "optimizer": { "enabled": true, "runs": 200 },
+  "evmVersion": "paris"
+}

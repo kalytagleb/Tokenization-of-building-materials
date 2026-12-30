@@ -50,3 +50,15 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
         orchestrator
     };
 }
+
+export async function attestStock(
+    ethers: any,
+    orchestratorAsWarehouse: any,
+    batchId: number,
+    quantity: number | bigint,
+    validForSeconds = 7 * 24 * 3600,
+) {
+    const now = (await ethers.provider.getBlock("latest"))!.timestamp;
+    const tx = await orchestratorAsWarehouse.attestStock(batchId, quantity, now + validForSeconds, ethers.id("stock-count"));
+    return tx.wait();
+}
