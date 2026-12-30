@@ -5,7 +5,7 @@ import styles from './LockNotice.module.css'
 export function LockNotice({ piece }: { piece: PiecePassport }) {
   const { t } = useTranslation()
 
-  const kind = piece.locked ? 'installed' : piece.status === 'returned' ? 'returned' : 'pending'
+  const kind = piece.locked ? 'installed' : piece.status === 'returned' || piece.status === 'reclaimed' ? 'returned' : 'pending'
 
   return (
     <div className={`${styles.notice} ${piece.locked ? styles.locked : ''}`}>

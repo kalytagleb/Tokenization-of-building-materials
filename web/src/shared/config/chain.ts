@@ -12,12 +12,15 @@ export const CONTRACTS = {
     buildings: '0x2826f04276f3c5E8eCC332DB24A77964521bDFE0',
     environment: '0xDd805f95Aa4719429d1f2d18471C29Daa7736d73',
     orchestrator: '0xB8759AFD2D7b39226E53286A672cc7c01dDe7666',
+    receipts: '0x0000000000000000000000000000000000000000',
 } as const
 
 export interface Deployment {
     contracts: { [K in keyof typeof CONTRACTS]: `0x${string}` }
     fromBlock: bigint
 }
+
+export const RECEIPTS_AVAILABLE = String(CONTRACTS.receipts).toLowerCase() !== '0x0000000000000000000000000000000000000000'
 
 export const DEPLOYMENT: Deployment = {
     contracts: CONTRACTS,

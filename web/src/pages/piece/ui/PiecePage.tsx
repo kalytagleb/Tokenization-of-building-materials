@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
-import { CONTRACTS, addressUrl } from '@/shared/config'
+import { CONTRACTS, addressUrl, RECEIPTS_AVAILABLE } from '@/shared/config'
 import { Message } from '@/shared/ui'
 import { shortHash } from '@/shared/lib'
-import { StatusBadge, isKnownDeployment, parsePieceId, usePiece } from '@/entities/piece'
+import { StatusBadge, isKnownDeployment, parsePieceId, receiptPath, usePiece } from '@/entities/piece'
 import { History } from './History'
 import { Impact } from './Impact'
 import { LockNotice } from './LockNotice'
@@ -91,6 +91,18 @@ export function PiecePage() {
                     </div>
                 </dl>
             </header>
+
+            {RECEIPTS_AVAILABLE && piece.status === 'dispatched' && (
+                <section className={styles.receiptCard} aria-labelledby="receipt-card-title">
+                    <h2 id="receipt-card-title" className={styles.receiptTitle}>
+                        {t('piece.receiptCard.title')}
+                    </h2>
+                    <p>{t('piece.receiptCard.text')}</p>
+                    <Link className={styles.retry} to={receiptPath(piece.id)}>
+                        {t('piece.receiptCard.button')}
+                    </Link>
+                </section>
+            )}
 
             <LockNotice piece={piece} />
             <Impact piece={piece} />

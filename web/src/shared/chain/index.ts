@@ -1,5 +1,5 @@
-export { tokenAbi, ledgerAbi, buildingsAbi, environmentAbi } from './abi'
-export { getPublicClient } from './client'
+export { tokenAbi, ledgerAbi, buildingsAbi, environmentAbi, orchestratorAbi } from './abi'
+export { getPublicClient, appChain } from './client'
 export { fetchLogs } from './logs'
 export type { RawLog } from './logs'
 export { loadHistoryCache, parseHistoryCache } from './historyCache'

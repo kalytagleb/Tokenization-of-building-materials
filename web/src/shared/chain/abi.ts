@@ -23,10 +23,25 @@ export const ledgerAbi = parseAbi([
     'event PieceDisputed(uint256 indexed pieceId, address indexed actor, bytes32 reasonHash)',
     'event PieceDisputeResolved(uint256 indexed pieceId, address indexed actor, bool accepted, bytes32 reasonHash)',
     'event PieceAcceptedByTimeout(uint256 indexed pieceId, address indexed actor)',
+    'event PieceDisputeExpired(uint256 indexed pieceId, address indexed actor)',
+    'event PieceReclaimed(uint256 indexed pieceId, address indexed actor)',
+    'event TransportLogged(uint256 indexed pieceId, address indexed actor, bytes32 dataHash, uint48 loggedAt)',
     'event PieceInstalled(uint256 indexed pieceId, uint32 indexed batchId, uint32 indexed buildingId, address actor, bytes32 evidenceHash)',
 ])
 
+export const orchestratorAbi = parseAbi([
+    'function confirmDeliveryWithReceipt(uint256 pieceId, uint48 signedAt, bytes signature)',
+    'error MissingRole(bytes32 role, address account)',
+    'error NotAssignedTransporter(uint256 pieceId, address caller)',
+    'error WrongPieceState(uint256 pieceId, uint8 actual)',
+    'error WrongBatchState(uint32 batchId, uint8 actual)',
+    'error InvalidReceiptSignature(address expectedSigner)',
+    'error ReceiptExpired(uint48 signedAt, uint48 validUntil)',
+    'error ReceiptFromTheFuture(uint48 signedAt)',
+])
+
 export const buildingsAbi = parseAbi([
+    'function ownerOf(uint32 buildingId) view returns (address)',
     'function lastBuildingId() view returns (uint32)'
 ])
 

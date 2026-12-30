@@ -5,7 +5,7 @@ import { StatusBadge, useOverview, piecePath, type PieceSummary } from '@/entiti
 import styles from './Demo.module.css'
 
 function storyOf(piece: PieceSummary): 'ok' | 'disputed' | 'silent' | 'progress' {
-  if (piece.status === 'returned' || piece.status === 'disputed') return 'disputed'
+  if (piece.status === 'returned' || piece.status === 'reclaimed' || piece.status === 'disputed') return 'disputed'
   if (piece.acceptedByTimeout) return 'silent'
   if (piece.status === 'installed') return 'ok'
   return 'progress'

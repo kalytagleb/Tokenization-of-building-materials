@@ -12,3 +12,7 @@ export function parsePieceId(raw: string | undefined): number | null {
     if (!raw || !/^[1-9]\d{0,14}$/.test(raw)) return null
     return Number(raw)
 }
+
+export function receiptPath(pieceId: number): string {
+    return `/receipt/${CHAIN.slug}/${CONTRACTS.token}/${pieceId}`
+}

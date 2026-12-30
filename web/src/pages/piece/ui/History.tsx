@@ -5,7 +5,7 @@ import { txUrl } from '@/shared/config'
 import type { EventKind, PiecePassport } from '@/entities/piece'
 import styles from './History.module.css'
 
-const WARNING_EVENTS: readonly EventKind[] = ['certifierRejected', 'deliveryDisputed', 'disputeReturned', 'batchRevoked']
+const WARNING_EVENTS: readonly EventKind[] = ['certifierRejected', 'deliveryDisputed', 'disputeReturned', 'disputeExpired', 'batchRevoked']
 
 export function History({ piece }: { piece: PiecePassport }) {
   const { t, i18n } = useTranslation()

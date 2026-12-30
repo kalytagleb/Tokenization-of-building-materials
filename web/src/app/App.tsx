@@ -8,6 +8,7 @@ import { NotFoundPage } from '@/pages/not-found'
 import { ScrollManager } from './providers'
 
 const PiecePage = lazy(() => import('@/pages/piece').then((module) => ({default: module.PiecePage})))
+const ReceiptPage = lazy(() => import('@/pages/receipt').then((module) => ({ default: module.ReceiptPage })))
 
 export function App() {
   const { t } = useTranslation()
@@ -29,6 +30,14 @@ export function App() {
                 <PiecePage />
               </Suspense>
             } 
+          />
+          <Route
+            path="/receipt/:network/:token/:id"
+            element={
+              <Suspense fallback={<p role="status">{t('piece.loading')}</p>}>
+                <ReceiptPage />
+              </Suspense>
+            }
           />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

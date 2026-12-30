@@ -26,9 +26,10 @@ function describe(group: Entry[]): {kind: EventKind; role?: Role; score?: number
 
     const attested = byName('MeasurementAttested')
     if (attested) return {kind: 'environmentalAttested', source: attested.args.sourceHash as string}
+    if (byName('PieceDelivered') && byName('PieceAccepted')) return { kind: 'deliverySigned', role: 'builder' }
     const certified = byName('BatchCertified')
     if (certified) return {kind: 'batchCertified', role: 'certifier', score: toNumber(certified.args.attestedAmount as bigint)}
-
+    
     const entry = group[0]
     switch (entry.name) {
         case 'RawMaterialRecorded':
@@ -57,6 +58,12 @@ function describe(group: Entry[]): {kind: EventKind; role?: Role; score?: number
             return {kind: 'deliveryAcceptedByTimeout'}
         case 'PieceInstalled':
             return {kind: 'pieceInstalled', role: 'builder'}
+        case 'PieceDisputeExpired':
+            return { kind: 'disputeExpired' } 
+        case 'PieceReclaimed':
+            return { kind: 'pieceReclaimed', role: 'manufacturer' }
+        case 'TransportLogged':
+            return { kind: 'transportLogged', role: 'transporter' }
         default:
             throw new Error(`Unexpected event ${entry.name}`)
     }

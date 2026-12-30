@@ -1,4 +1,4 @@
-export type PieceStatus = 'dispatched' | 'delivered' | 'disputed' | 'accepted' | 'installed' | 'returned'
+export type PieceStatus = 'dispatched' | 'delivered' | 'disputed' | 'accepted' | 'installed' | 'returned' | 'reclaimed'
 export type Role = 'miner' | 'manufacturer' | 'certifier' | 'verifier' | 'transporter' | 'builder' | 'admin'
 export type EventKind = 
     | 'rawMaterialRecorded' 
@@ -9,12 +9,16 @@ export type EventKind =
     | 'environmentalRecorded' 
     | 'environmentalAttested'
     | 'pieceDispatched' 
-    | 'deliveryConfirmed' 
+    | 'deliveryConfirmed'
+    | 'deliverySigned'
+    | 'transportLogged'
     | 'deliveryAccepted' 
     | 'deliveryAcceptedByTimeout' 
     | 'deliveryDisputed' 
     | 'disputeAccepted'
     | 'disputeReturned'
+    | 'disputeExpired'
+    | 'pieceReclaimed'
     | 'batchRevoked' 
     | 'pieceInstalled'
 
