@@ -36,9 +36,11 @@ describe("SupplyChainOrchestrator", function () {
     buildings = await ethers.deployContract("BuildingRegistry", [r]);
     environment = await ethers.deployContract("EnvironmentalRegistry", [r]);
     webProof = await ethers.deployContract("WebProofVerifier", [r, 2]);
+    const receipts = await ethers.deployContract("DeliveryReceiptVerifier", []);
+
     orch = await ethers.deployContract("SupplyChainOrchestrator", [
       r, await token.getAddress(), await ledger.getAddress(), await buildings.getAddress(),
-      await environment.getAddress(), await webProof.getAddress(),
+      await environment.getAddress(), await webProof.getAddress(), await receipts.getAddress()
     ]);
 
     // The orchestrator gets its role, so the workers obey it.

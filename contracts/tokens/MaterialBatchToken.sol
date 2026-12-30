@@ -52,6 +52,10 @@ contract MaterialBatchToken is ERC3525, IERC5192, OrchestratorGuard {
         _transferTokenId(from, to, tokenId);
     }
 
+    function returnValue(uint256 pieceTokenId, uint256 mainTokenId) external onlyOrchestrator {
+        _transferValue(pieceTokenId, mainTokenId, balanceOf(pieceTokenId));
+    }
+
     function lockToken(uint256 tokenId) external onlyOrchestrator {
         _requireMinted(tokenId);
 

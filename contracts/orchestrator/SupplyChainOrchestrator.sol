@@ -12,6 +12,7 @@ import {BatchLedger} from "../ledger/BatchLedger.sol";
 import {BuildingRegistry} from "../buildings/BuildingRegistry.sol";
 import {EnvironmentalRegistry} from "../environment/EnvironmentalRegistry.sol";
 import {WebProofVerifier} from "../environment/WebProofVerifier.sol";
+import {DeliveryReceiptVerifier} from "../delivery/DeliveryReceiptVerifier.sol";
 
 contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     using SafeCast for uint256;
@@ -28,6 +29,8 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     error TransporterWithoutRole(address transporter);
     error VerifierIsManufacturer(address account);
     error NotPartyOfPiece(uint256 pieceId, address caller);
+    error NotAllowedToRevoke(uint32 batchId, address caller);
+    error TokenDoesNotMatchBatch(uint32 batchId, uint256 tokenId);
 
     IAccessControl public immutable actors;
     MaterialBatchToken public immutable token;
@@ -35,14 +38,16 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     BuildingRegistry public immutable buildings;
     EnvironmentalRegistry public immutable environment;
     WebProofVerifier public immutable webProof;
+    DeliveryReceiptVerifier public immutable receipts;
 
-    constructor(address actorRegistry, address tokenAddress, address ledgerAddress, address buildingAddress, address environmentAddress, address webProofAddress) {
+    constructor(address actorRegistry, address tokenAddress, address ledgerAddress, address buildingAddress, address environmentAddress, address webProofAddress, address receiptsAddress) {
         actors = IAccessControl(actorRegistry);
         token = MaterialBatchToken(tokenAddress);
         ledger = BatchLedger(ledgerAddress);
         buildings = BuildingRegistry(buildingAddress);
         environment = EnvironmentalRegistry(environmentAddress);
         webProof = WebProofVerifier(webProofAddress);
+        receipts = DeliveryReceiptVerifier(receiptsAddress);
     }
 
     modifier onlyRole(bytes32 role) {
@@ -97,6 +102,11 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
 
         if (certified) {
             uint256 tokenId = token.mintBatch(manufacturer, batchId, finalAmount);
+
+            if (
+                token.slotOf(tokenId) != batchId || token.ownerOf(tokenId) != manufacturer || token.balanceOf(tokenId) != finalAmount
+            ) revert TokenDoesNotMatchBatch(batchId, tokenId);
+
             ledger.attachToken(batchId, tokenId.toUint64());
         }
     }
@@ -110,8 +120,10 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
     function revokeBatch(uint32 batchId, bytes32 reasonHash)
         external safe nonReentrant
     {
-        bool allowed = actors.hasRole(Roles.CERTIFIER_ROLE, msg.sender) || actors.hasRole(0x00, msg.sender);
-        if (!allowed) revert MissingRole(Roles.CERTIFIER_ROLE, msg.sender);
+        if (!actors.hasRole(0x00, msg.sender)) {
+            if (!actors.hasRole(Roles.CERTIFIER_ROLE, msg.sender)) revert MissingRole(Roles.CERTIFIER_ROLE, msg.sender);
+            if (!ledger.hasVoted(batchId, msg.sender)) revert NotAllowedToRevoke(batchId, msg.sender);
+        }
         ledger.revokeBatch(batchId, msg.sender, reasonHash);
     }
 
@@ -136,6 +148,28 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
 
         if (transporter != msg.sender) revert NotAssignedTransporter(pieceId, msg.sender);
         ledger.markDelivered(pieceId, msg.sender, evidenceHash);
+    }
+
+    function confirmDeliveryWithReceipt(uint256 pieceId, uint48 signedAt, bytes calldata signature) 
+        external safe nonReentrant onlyRole(Roles.TRANSPORTER_ROLE)
+    {
+        (address transporter,, uint32 buildingId,,) = ledger.pieces(pieceId);
+        if (transporter != msg.sender) revert NotAssignedTransporter(pieceId, msg.sender);
+
+        address receiver = buildings.ownerOf(buildingId);
+        bytes32 digest = receipts.verifyReceipt(receiver, pieceId, token.balanceOf(pieceId), signedAt, signature);
+
+        ledger.markDeliveredWithReceipt(pieceId, msg.sender, receiver, digest);
+        token.moveToken(token.ownerOf(pieceId), receiver, pieceId);
+    }
+
+    function logTransport(uint256 pieceId, bytes32 dataHash) 
+        external safe nonReentrant onlyRole(Roles.TRANSPORTER_ROLE)
+    {
+        (address transporter,,,,) = ledger.pieces(pieceId);
+        if (transporter != msg.sender) revert NotAssignedTransporter(pieceId, msg.sender);
+
+        ledger.logTransport(pieceId, msg.sender, dataHash);
     }
 
     function acceptDelivery(uint256 pieceId, bytes32 evidenceHash)
@@ -175,6 +209,21 @@ contract SupplyChainOrchestrator is Pausable, ReentrancyGuard {
         ledger.resolveDispute(pieceId, msg.sender, accept, reasonHash);
 
         if (accept) _moveToBuilder(pieceId, buildingId);
+    }
+
+    function expireDispute(uint256 pieceId) external safe nonReentrant {
+        ledger.markDisputeExpired(pieceId, msg.sender);
+    }
+
+    function reclaimReturned(uint256 pieceId)
+        external safe nonReentrant onlyRole(Roles.MANUFACTURER_ROLE)
+    {
+        (, uint32 batchId,,,) = ledger.pieces(pieceId);
+        (address manufacturer,,,,,,, uint64 mainTokenId) = ledger.batches(batchId);
+        if (manufacturer != msg.sender) revert NotBatchManufacturer(batchId, msg.sender);
+
+        ledger.markReclaimed(pieceId, msg.sender);
+        token.returnValue(pieceId, mainTokenId);
     }
 
     function acceptByTimeout(uint256 pieceId) external safe nonReentrant {

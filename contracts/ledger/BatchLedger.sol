@@ -20,7 +20,8 @@ contract BatchLedger is OrchestratorGuard {
         Accepted, // the builder says: received
         Installed, // built into the building
         Disputed, // the builder objected to the delivery, waiting for the judge
-        Returned // the judge sent the piece back, it stays with the manufacturer
+        Returned, // the judge sent the piece back, it stays with the manufacturer
+        Reclaimed
     }
 
     struct RawMaterial {
@@ -51,6 +52,7 @@ contract BatchLedger is OrchestratorGuard {
     uint32 public lastBatchId;
     uint8 public immutable requiredVotes;
     uint48 public immutable acceptanceWindow;
+    uint48 public constant DISPUTE_DECISION_WINDOW = 14 days;
 
     mapping(uint32 => RawMaterial) public rawMaterials;
     mapping(uint32 => Batch) public batches;
@@ -103,6 +105,8 @@ contract BatchLedger is OrchestratorGuard {
         bytes32 evidenceHash
     );
 
+    event TransportLogged(uint256 indexed pieceId, address indexed actor, bytes32 dataHash, uint48 loggedAt);
+
     event PieceAccepted(
         uint256 indexed pieceId,
         address indexed actor,
@@ -126,6 +130,10 @@ contract BatchLedger is OrchestratorGuard {
         uint256 indexed pieceId,
         address indexed actor
     );
+
+    event PieceDisputeExpired(uint256 indexed pieceId, address indexed actor);
+
+    event PieceReclaimed(uint256 indexed pieceId, address indexed actor);
 
     event PieceInstalled(
         uint256 indexed pieceId,
@@ -151,6 +159,7 @@ contract BatchLedger is OrchestratorGuard {
     error InvalidWindow();
     error DisputeWindowClosed(uint256 pieceId, uint48 deadline);
     error AcceptanceWindowOpen(uint256 pieceId, uint48 deadline);
+    error DisputeDecisionPending(uint256 pieceId, uint48 until);
 
     constructor(address actorRegistry, uint8 requiredVotes_, uint48 acceptanceWindow_) OrchestratorGuard(actorRegistry) {
         if (requiredVotes_ == 0) revert InvalidQuorum(requiredVotes_);
@@ -284,6 +293,24 @@ contract BatchLedger is OrchestratorGuard {
         emit PieceDelivered(pieceId, actor, evidenceHash);
     }
 
+    function markDeliveredWithReceipt(uint256 pieceId, address transporter, address receiver, bytes32 receiptHash)
+        external
+        onlyOrchestrator
+    {
+        Piece storage piece = _movePiece(pieceId, PieceState.InTransit, PieceState.Accepted);
+        piece.deliveredAt = uint48(block.timestamp);
+
+        emit PieceDelivered(pieceId, transporter, receiptHash);
+        emit PieceAccepted(pieceId, receiver, receiptHash);
+    }
+
+    function logTransport(uint256 pieceId, address actor, bytes32 dataHash) external onlyOrchestrator {
+        PieceState state = pieces[pieceId].state;
+        if (state != PieceState.InTransit) revert WrongPieceState(pieceId, state);
+
+        emit TransportLogged(pieceId, actor, dataHash, uint48(block.timestamp));
+    }
+
     function markAccepted(uint256 pieceId, address actor, bytes32 evidenceHash) external onlyOrchestrator {
         _movePiece(pieceId, PieceState.Delivered, PieceState.Accepted);
 
@@ -296,6 +323,8 @@ contract BatchLedger is OrchestratorGuard {
         uint48 deadline = piece.deliveredAt + acceptanceWindow;
         if (block.timestamp > deadline) revert DisputeWindowClosed(pieceId, deadline);
 
+        piece.deliveredAt = uint48(block.timestamp);
+
         emit PieceDisputed(pieceId, actor, reasonHash);
     }
 
@@ -305,6 +334,21 @@ contract BatchLedger is OrchestratorGuard {
         _movePiece(pieceId, PieceState.Disputed, accept ? PieceState.Accepted : PieceState.Returned);
 
         emit PieceDisputeResolved(pieceId, actor, accept, reasonHash);
+    }
+
+    function markDisputeExpired(uint256 pieceId, address actor) external onlyOrchestrator {
+        Piece storage piece = _movePiece(pieceId, PieceState.Disputed, PieceState.Returned);
+
+        uint48 until = piece.deliveredAt + DISPUTE_DECISION_WINDOW;
+        if (block.timestamp <= until) revert DisputeDecisionPending(pieceId, until);
+
+        emit PieceDisputeExpired(pieceId, actor);
+    }
+
+    function markReclaimed(uint256 pieceId, address actor) external onlyOrchestrator {
+        _movePiece(pieceId, PieceState.Returned, PieceState.Reclaimed);
+
+        emit PieceReclaimed(pieceId, actor);
     }
 
     function markAcceptedByTimeout(uint256 pieceId, address actor) external onlyOrchestrator {
@@ -318,6 +362,9 @@ contract BatchLedger is OrchestratorGuard {
 
     function markInstalled(uint256 pieceId, address actor, bytes32 evidenceHash) external onlyOrchestrator {
         Piece storage piece = _movePiece(pieceId, PieceState.Accepted, PieceState.Installed);
+
+        uint48 validUntil = batches[piece.batchId].validUntil;
+        if (block.timestamp > validUntil) revert CertificateExpired(piece.batchId, validUntil);
 
         emit PieceInstalled(pieceId, piece.batchId, piece.buildingId, actor, evidenceHash);
     }

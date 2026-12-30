@@ -25,6 +25,7 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
     const environment = await deploy("EnvironmentalRegistry", [registryAddress]);
 
     const webProof = await deploy("WebProofVerifier", [registryAddress, options.attestorThreshold ?? 2]);
+    const receipts = await deploy("DeliveryReceiptVerifier", []);
 
     const orchestrator = await deploy("SupplyChainOrchestrator", [
         registryAddress,
@@ -33,6 +34,7 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
         await buildings.getAddress(),
         await environment.getAddress(),
         await webProof.getAddress(),
+        await receipts.getAddress(),
     ]);
 
     await (await registry.grantRole(roleId(ethers, "ORCHESTRATOR_ROLE"), await orchestrator.getAddress())).wait();
@@ -44,6 +46,7 @@ export async function deploySystem(ethers: any, admin: any, options: DeployOptio
         buildings,
         environment,
         webProof,
+        receipts,
         orchestrator
     };
 }
