@@ -1,0 +1,53 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "batchId": 2,
+  "buildingId": 1,
+  "pieces": {
+    "attested": "7"
+  },
+  "steps": [
+    {
+      "step": "recordRawMaterial",
+      "gasUsed": "158240",
+      "fee": "0.0001582399984176",
+      "tx": "0x3e0c71c1d359735ace481fb48456a761c8cbbb3e4238a43db5a5763ed934e49d"
+    },
+    {
+      "step": "proposeBatch (100 units)",
+      "gasUsed": "271873",
+      "fee": "0.000000054452355678",
+      "tx": "0x0bb875c1fd220c06961dce42ba0afc8c9d2f9166ace3b5ab2d3dcf5891180206"
+    },
+    {
+      "step": "approveBatch, certifier A says 100",
+      "gasUsed": "176613",
+      "fee": "0.000176612998057257",
+      "tx": "0xe8e0e47c324c7b3db17a65ce6604b673a3cedfaf58fedafe0ee194caf433f00f"
+    },
+    {
+      "step": "approveBatch, certifier B says 100 (decides, token minted)",
+      "gasUsed": "1017343",
+      "fee": "0.001017342994913285",
+      "tx": "0x29e5b53690d39d4479cb58c8129eb59cf134b9595f9d2e6e2ab1f1b6f570bfb3"
+    },
+    {
+      "step": "attestStock (warehouse confirms 100 units)",
+      "gasUsed": "278242",
+      "fee": "0.000000057905499104",
+      "tx": "0x810aa90f33f8de8ed36d3c5baa49c01adb8e04b5d9ccb059037d0152a7574119"
+    },
+    {
+      "step": "recordAttestedEnvironmentalData (2 attestors)",
+      "gasUsed": "424708",
+      "fee": "0.000424707996602336",
+      "tx": "0x4982f92f67b0ef1256549edf98928f8c980aa59acae7b33e9d31c99ed94fd716"
+    },
+    {
+      "step": "dispatchPiece 25",
+      "gasUsed": "1043507",
+      "fee": "0.000104377220730405",
+      "tx": "0x6e000bf0fc7c79385526ccf55289f8602c9ffee2360595b221da6c946b70ba1f"
+    }
+  ]
+}
