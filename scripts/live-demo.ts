@@ -12,6 +12,7 @@ if (signers.length < 9) {
   throw new Error(`Need 9 accounts (admin + 8 companies), got ${signers.length}. See hardhat.config.ts`);
 }
 const [admin, miner, manufacturer, certifierA, certifierB, certifierC, transporter, builder, verifier] = signers;
+const warehouse = signers[9] ?? verifier;
 
 const HASH = ethers.id("some document"); 
 const GWP = ethers.id("GWP_TOTAL"); 
@@ -25,7 +26,7 @@ if (isLocal) {
   const roles: Array<[string, any]> = [
     ["MINER_ROLE", miner], ["MANUFACTURER_ROLE", manufacturer], ["CERTIFIER_ROLE", certifierA],
     ["CERTIFIER_ROLE", certifierB], ["CERTIFIER_ROLE", certifierC], ["TRANSPORTER_ROLE", transporter],
-    ["BUILDER_ROLE", builder], ["EPD_VERIFIER_ROLE", verifier],
+    ["BUILDER_ROLE", builder], ["EPD_VERIFIER_ROLE", verifier], ["WAREHOUSE_ROLE", warehouse],
   ];
   for (const [role, account] of roles) await (await registry.grantRole(roleId(ethers, role), account.address)).wait();
 } else {
@@ -45,6 +46,7 @@ const expected: Array<[string, string, any]> = [
   ["certifier A", "CERTIFIER_ROLE", certifierA], ["certifier B", "CERTIFIER_ROLE", certifierB],
   ["certifier C", "CERTIFIER_ROLE", certifierC], ["transporter", "TRANSPORTER_ROLE", transporter],
   ["builder", "BUILDER_ROLE", builder], ["verifier", "EPD_VERIFIER_ROLE", verifier],
+  ["warehouse", "WAREHOUSE_ROLE", warehouse],
 ];
 for (const [label, role, account] of expected) {
   if (!(await registry.hasRole(roleId(ethers, role), account.address))) {
@@ -123,6 +125,16 @@ const mainTokenId = (await ledger.batches(batchId)).mainTokenId;
 console.log(`     token ${mainTokenId} holds ${await token["balanceOf(uint256)"](mainTokenId)} units (the smallest named amount)`);
 
 console.log("4. Environmental declaration");
+
+console.log("4b. The warehouse counts the stock and confirms it (proof of physical inventory)");
+const stockUntil = (await latestTime()) + 7 * 24 * 3600;
+const stockQuantity = await token["balanceOf(uint256)"](mainTokenId);
+await step(
+  `attestStock (warehouse confirms ${stockQuantity} units)`,
+  orchestrator.connect(warehouse).attestStock(batchId, stockQuantity, stockUntil, ethers.id("stock count sheet")),
+);
+console.log(`     free stock: ${await ledger.availableStock(batchId)} units`);
+
 await step("recordEnvironmentalData (2 indicators)", orchestrator.connect(verifier).recordEnvironmentalData(batchId, [GWP, WATER], [120000n, 300n], validUntil, HASH));
 
 console.log("5. Three pieces are sent (40 + 30 + 20 units)");

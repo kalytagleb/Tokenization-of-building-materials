@@ -42,6 +42,8 @@ function describe(group: Entry[]): {kind: EventKind; role?: Role; score?: number
         }
         case 'BatchRevoked':
             return {kind: 'batchRevoked'}
+        case 'StockAttested':
+            return {kind: 'stockAttested', role: 'warehouse', score: toNumber(entry.args.quantity as bigint)}
         case 'MeasurementRecorded':
             return {kind: 'environmentalRecorded', role: 'verifier'}
         case 'PieceDispatched':

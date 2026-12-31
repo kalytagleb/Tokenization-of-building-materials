@@ -109,6 +109,7 @@ export const en = {
     transporter: 'Transporter',
     builder: 'Builder',
     admin: 'Administrator (judge)',
+    warehouse: 'Warehouse'
   },
   receipt: {
     eyebrow: 'Delivery receipt',
@@ -316,6 +317,10 @@ export const en = {
       deliverySigned: {
         title: 'Delivered and signed for',
         text: 'The builder signed a receipt for this exact amount, and the transporter handed it in. Delivery and acceptance happened in one step.',
+      },
+      stockAttested: {
+        title: 'Stock confirmed by a warehouse',
+        text: 'An independent warehouse counted the stock and confirmed that {{score}} units of this batch are physically on its shelves. Pieces can be dispatched only up to this quantity, and only while the confirmation is fresh.',
       },
       transportLogged: {
         title: 'Transport note',

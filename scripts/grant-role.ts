@@ -8,6 +8,7 @@ const KNOWN_ROLES = [
     "TRANSPORTER_ROLE",
     "BUILDER_ROLE",
     "EPD_VERIFIER_ROLE",
+    "WAREHOUSE_ROLE",
 ];
 
 const role = process.env.ROLE;

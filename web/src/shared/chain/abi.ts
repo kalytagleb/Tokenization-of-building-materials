@@ -16,6 +16,7 @@ export const ledgerAbi = parseAbi([
     'event BatchCertified(uint32 indexed batchId, uint96 attestedAmount, uint48 validUntil)',
     'event BatchRejected(uint32 indexed batchId)',
     'event BatchRevoked(uint32 indexed batchId, address indexed actor, bytes32 reasonHash)',
+    'event StockAttested(uint32 indexed batchId, address indexed warehouse, uint96 quantity, uint48 validUntil, bytes32 evidenceHash)',
 
     'event PieceDispatched(uint256 indexed pieceId, uint32 indexed batchId, uint32 indexed buildingId, address transporter, uint96 amount, address actor)',
     'event PieceDelivered(uint256 indexed pieceId, address indexed actor, bytes32 evidenceHash)',
