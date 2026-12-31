@@ -62,9 +62,25 @@ console.log(`Network: ${connection.networkName} (chain id ${chainId}), acceptanc
 const explorer = chainId === 11155111 ? "https://sepolia.etherscan.io/tx/" : "";
 const rows: Array<{ step: string; gasUsed: bigint; fee: bigint; hash: string }> = [];
 
+mkdirSync("deployments", { recursive: true });
+const out = `deployments/live-run-${connection.networkName}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+const meta: Record<string, unknown> = {};
+function saveRun() {
+  writeFileSync(
+    out,
+    JSON.stringify(
+      { network: connection.networkName, chainId, ...meta,
+        steps: rows.map((r) => ({ step: r.step, gasUsed: r.gasUsed, fee: ethers.formatEther(r.fee), tx: r.hash })) },
+      (_key, value) => (typeof value === "bigint" ? value.toString() : value),
+      2,
+    ),
+  );
+}
+
 async function step(name: string, transaction: Promise<any>) {
   const receipt = await (await transaction).wait();
   rows.push({ step: name, gasUsed: receipt.gasUsed, fee: receipt.fee, hash: receipt.hash });
+  saveRun();
   console.log(`  ok  ${name}`);
   return receipt;
 }
@@ -187,15 +203,8 @@ for (const row of rows) {
 }
 console.log(`${totalGas.toString().padStart(9)}  ${ethers.formatEther(totalFee).padStart(22)} ETH  TOTAL (${rows.length} transactions)`);
 
-mkdirSync("deployments", { recursive: true });
-const out = `deployments/live-run-${connection.networkName}-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
-writeFileSync(
-  out,
-  JSON.stringify(
-    { network: connection.networkName, chainId, batchId, buildingId, pieces: { ok: pieceOk, disputed: pieceDisputed, silent: pieceSilent },
-      steps: rows.map((r) => ({ step: r.step, gasUsed: r.gasUsed, fee: ethers.formatEther(r.fee), tx: r.hash })) },
-    (_key, value) => (typeof value === "bigint" ? value.toString() : value),
-    2,
-  ),
-);
+meta.batchId = batchId;
+meta.buildingId = buildingId;
+meta.pieces = { ok: pieceOk, disputed: pieceDisputed, silent: pieceSilent };
+saveRun();
 console.log(`\nSaved to ${out}`);

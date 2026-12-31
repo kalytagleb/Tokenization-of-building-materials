@@ -1,0 +1,145 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "batchId": "1",
+  "buildingId": "1",
+  "pieces": {
+    "ok": "2",
+    "disputed": "3",
+    "silent": "4"
+  },
+  "steps": [
+    {
+      "step": "defineIndicator GWP_TOTAL",
+      "gasUsed": "146934",
+      "fee": "0.000074086237474128",
+      "tx": "0xeee2884eaf47ee96e12d72b3076658aa3a83eedb2c9882f8ae0e0d6065d00d3c"
+    },
+    {
+      "step": "defineIndicator WATER_USE",
+      "gasUsed": "146886",
+      "fee": "0.000146904748382154",
+      "tx": "0xaca09cbe87e7078e83193fa86bf8b6cf78aaff45ef6bd7a9d8d605d6e6dcea13"
+    },
+    {
+      "step": "recordRawMaterial",
+      "gasUsed": "256160",
+      "fee": "0.00025610853771216",
+      "tx": "0x942e68d19e1b845facb9cd2c1eeb56557538461317ff643dcf6c10b131b27201"
+    },
+    {
+      "step": "registerBuilding",
+      "gasUsed": "256092",
+      "fee": "0.000256004143541928",
+      "tx": "0xc29d3d2fe1ed5a42b78ffca9e54a97f8cc8d17ffe2a608d4043f25c58d06cdf2"
+    },
+    {
+      "step": "proposeBatch (100 units)",
+      "gasUsed": "271873",
+      "fee": "0.000271821777767435",
+      "tx": "0xc6feca2d4d02d6fb14d4bffc931566970d17aeef08c88884c2262cad1d672311"
+    },
+    {
+      "step": "approveBatch, certifier A says 95",
+      "gasUsed": "176613",
+      "fee": "0.000008817091066764",
+      "tx": "0xf2c2a1e6d50d692f381553c060fced3d13f263fbba257769cdf3d280c56d0797"
+    },
+    {
+      "step": "rejectBatch,  certifier B says no",
+      "gasUsed": "160282",
+      "fee": "0.000160269141216268",
+      "tx": "0x986c21d88241aca508993272047df465d78df93cb6e26ec9bf9a5d6f270c7ed4"
+    },
+    {
+      "step": "approveBatch, certifier C says 90 (decides, token minted)",
+      "gasUsed": "995136",
+      "fee": "0.000995044345984128",
+      "tx": "0x2a28f4854b40df9aaf774bef956b534205f5835d74f69a79203015c157e6838a"
+    },
+    {
+      "step": "attestStock (warehouse confirms 90 units)",
+      "gasUsed": "278242",
+      "fee": "0.000278214423713622",
+      "tx": "0x4bfd353c8f74738d1e8775000b00f4c7bea3a8dcf31ba9443b57c01c5dc9c19e"
+    },
+    {
+      "step": "recordEnvironmentalData (2 indicators)",
+      "gasUsed": "281739",
+      "fee": "0.00014184025426362",
+      "tx": "0xa5e0a09fe02308009d71a459c6dd1f9b0be106a836a36374d94936164d45ee9a"
+    },
+    {
+      "step": "dispatchPiece 40",
+      "gasUsed": "1041507",
+      "fee": "0.000052051371384339",
+      "tx": "0x65beb95bfc68949674d2ac72431b75cc9c4840ca9ed285db7eb500b8d69d7ff0"
+    },
+    {
+      "step": "dispatchPiece 30",
+      "gasUsed": "1041507",
+      "fee": "0.001041380726649813",
+      "tx": "0xca2ee039c7358a4511b33425c6ea9312c6dcee55c728f6c17884730e9780ce87"
+    },
+    {
+      "step": "dispatchPiece 20",
+      "gasUsed": "1029891",
+      "fee": "0.001029789359027319",
+      "tx": "0x512dda111a8856684c637ec97af2da7552dca0b94063829e52de743a8b734d1d"
+    },
+    {
+      "step": "confirmDelivery (silent piece)",
+      "gasUsed": "162447",
+      "fee": "0.0000081228535857",
+      "tx": "0x8ad1e752d66f99e02f0e33d70723b1470cedb8f36d3efdc607e91f94d9df9d58"
+    },
+    {
+      "step": "confirmDelivery (piece A)",
+      "gasUsed": "162447",
+      "fee": "0.000008165883684189",
+      "tx": "0xa90ed94f7a98839bbfe091e3073eecd9ee39fcb16e6ed98a8b1494149c3ce507"
+    },
+    {
+      "step": "acceptDelivery (piece A)",
+      "gasUsed": "370167",
+      "fee": "0.000370205745750057",
+      "tx": "0xed8e37d9382e0ec8b4718b01d1b47c2babcaf307bcbe7ced81774969c78b04b5"
+    },
+    {
+      "step": "installPiece (piece A)",
+      "gasUsed": "178734",
+      "fee": "0.000178708421734728",
+      "tx": "0x04777f260c76142398457ecda9122e50b48fad71538d25f93e1b4c5dc594916a"
+    },
+    {
+      "step": "confirmDelivery (piece B)",
+      "gasUsed": "162447",
+      "fee": "0.000162465140294043",
+      "tx": "0xec42b906c46198e1f003f8948f1570ce73adc9cc02cbc08d78583e2bdd3232bb"
+    },
+    {
+      "step": "disputeDelivery (piece B)",
+      "gasUsed": "70647",
+      "fee": "0.000003525293000523",
+      "tx": "0x5af61361a29acc9614432bff0e6aa96b85b44413f6734c03112b04851c476ff0"
+    },
+    {
+      "step": "resolveDispute: return (piece B)",
+      "gasUsed": "54718",
+      "fee": "0.000054715801321324",
+      "tx": "0x85f10749333179884cde8215c1529bb64f1865ff13e535d7cdc6ba7cb3f7f6c4"
+    },
+    {
+      "step": "acceptByTimeout (piece C)",
+      "gasUsed": "380729",
+      "fee": "0.000020399294964343",
+      "tx": "0xb31f378558e8bf2fb277accb5286cc42d860d1e3909a9f9f70b76268dcbcfd31"
+    },
+    {
+      "step": "installPiece (piece C)",
+      "gasUsed": "178734",
+      "fee": "0.000018534259849566",
+      "tx": "0x6abad1eb457c24b627fcc2c2cfc77ef03e21215a10d9ec68e2f1029ddb23aec9"
+    }
+  ]
+}

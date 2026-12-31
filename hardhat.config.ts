@@ -45,7 +45,8 @@ export default defineConfig({
       type: "http",
       chainType: "l1",
       url: configVariable("SEPOLIA_RPC_URL"),
-      accounts: SEPOLIA_KEYS.map((name) => configVariable(name)) 
+      accounts: SEPOLIA_KEYS.map((name) => configVariable(name)),
+      gasMultiplier: 1.3,
     },
   },
 });

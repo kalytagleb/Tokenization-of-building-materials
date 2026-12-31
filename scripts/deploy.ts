@@ -11,7 +11,7 @@ const chainId = (await ethers.provider.getNetwork()).chainId;
 const options = {
     baseURI: process.env.BASE_URI ?? "",
     requiredVotes: Number(process.env.REQUIRED_VOTES ?? 2),
-    acceptanceWindow: Number(process.env.ACCEPTANCE_WINDOW ?? 7 * 24 * 3600),
+    acceptanceWindow: Number(process.env.ACCEPTANCE_WINDOW ?? 600),
 };
 
 console.log(`Network: ${connection.networkName} (chain id ${chainId})`);
